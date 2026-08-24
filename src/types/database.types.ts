@@ -500,6 +500,7 @@ export type Database = {
           carb_g_target: number | null
           created_at: string
           diet_stage: string | null
+          dietary_restrictions: string[]
           display_name: string | null
           fat_g_target: number | null
           goal: string | null
@@ -524,6 +525,7 @@ export type Database = {
           carb_g_target?: number | null
           created_at?: string
           diet_stage?: string | null
+          dietary_restrictions?: string[]
           display_name?: string | null
           fat_g_target?: number | null
           goal?: string | null
@@ -548,6 +550,7 @@ export type Database = {
           carb_g_target?: number | null
           created_at?: string
           diet_stage?: string | null
+          dietary_restrictions?: string[]
           display_name?: string | null
           fat_g_target?: number | null
           goal?: string | null

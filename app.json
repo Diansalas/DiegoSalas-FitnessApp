@@ -32,6 +32,14 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos to add recipe images and scan your fridge.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to use your camera to scan your fridge and capture recipe photos."
+        }
       ]
     ],
     "experiments": {

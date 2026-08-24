@@ -17,9 +17,11 @@ const RETRY_DELAYS_MS = [1_000, 3_000];
 export type CallAIProviderRequest = {
   prompt: string;
   systemInstruction?: string;
-  /** Base64-encoded image bytes, for vision calls (e.g. fridge-photo extraction). */
+  /** Base64-encoded image bytes, for a single-image vision call. */
   imageBase64?: string;
   imageMimeType?: string;
+  /** Multiple images in one call (e.g. multi-photo fridge-scan extraction) -- must be batched into a single request, never one call per photo. */
+  images?: { base64: string; mimeType: string }[];
   /** JSON Schema the response must satisfy. When present, the response is parsed as JSON and validated. */
   responseSchema?: Record<string, unknown>;
   model?: string;
@@ -116,6 +118,14 @@ async function requestOnce(
         inlineData: {
           mimeType: request.imageMimeType ?? 'image/jpeg',
           data: request.imageBase64,
+        },
+      });
+    }
+    for (const image of request.images ?? []) {
+      parts.push({
+        inlineData: {
+          mimeType: image.mimeType,
+          data: image.base64,
         },
       });
     }
