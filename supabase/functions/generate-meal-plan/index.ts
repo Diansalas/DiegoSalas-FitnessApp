@@ -10,7 +10,6 @@ import { corsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 
 const MEAL_SCHEMA = {
   type: 'object',
-  additionalProperties: false,
   required: [
     'meal_slot_id',
     'title',
@@ -31,7 +30,6 @@ const MEAL_SCHEMA = {
     calories: { type: 'integer', minimum: 0 },
     macros: {
       type: 'object',
-      additionalProperties: false,
       required: ['protein_g', 'carb_g', 'fat_g'],
       properties: {
         protein_g: { type: 'integer', minimum: 0 },
@@ -46,7 +44,6 @@ const MEAL_SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        additionalProperties: false,
         required: ['name', 'quantity'],
         properties: { name: { type: 'string' }, quantity: { type: 'string' } },
       },
@@ -56,7 +53,6 @@ const MEAL_SCHEMA = {
       maxItems: 2,
       items: {
         type: 'object',
-        additionalProperties: false,
         required: ['name', 'quantity'],
         properties: { name: { type: 'string' }, quantity: { type: 'string' } },
       },
@@ -65,7 +61,6 @@ const MEAL_SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        additionalProperties: false,
         required: ['order', 'text'],
         properties: { order: { type: 'integer', minimum: 1 }, text: { type: 'string' } },
       },
@@ -77,7 +72,6 @@ const MEAL_SCHEMA = {
 
 const RESPONSE_SCHEMA = {
   type: 'object',
-  additionalProperties: false,
   required: ['meals'],
   properties: {
     meals: { type: 'array', items: MEAL_SCHEMA },

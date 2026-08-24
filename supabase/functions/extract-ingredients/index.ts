@@ -8,14 +8,12 @@ import { corsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 
 const RESPONSE_SCHEMA = {
   type: 'object',
-  additionalProperties: false,
   required: ['items', 'notes'],
   properties: {
     items: {
       type: 'array',
       items: {
         type: 'object',
-        additionalProperties: false,
         required: ['name', 'confidence', 'estimated_quantity'],
         properties: {
           name: { type: 'string', minLength: 1 },
