@@ -46,18 +46,41 @@ type GenerateRequest = {
 const SPLIT_TYPES: SplitType[] = ['full_body', 'upper_lower', 'push_pull_legs', 'custom'];
 const ADJUSTMENT_TYPES = ['initial', 'progress', 'hold', 'deload', 'reduce'];
 
+// Explicit maximum bounds matter as much as minimums here -- without them
+// the model has produced schema-"valid" but nonsensical prescriptions (e.g.
+// a set count in the thousands) when it doesn't have enough exercise
+// variety to hit the volume landmarks honestly. Bounding every numeric
+// field to a plausible strength-training range makes that class of output
+// structurally impossible, and ajv's schema-validation retry (already built
+// into callAIProvider) re-prompts the model if it still tries.
 const EXERCISE_PROPERTIES = {
   exercise_id: { type: 'string' },
   exercise_name: { type: 'string' },
-  exercise_order: { type: 'integer', minimum: 1 },
-  target_sets: { type: 'integer', minimum: 1 },
-  target_reps_min: { type: 'integer', minimum: 1 },
-  target_reps_max: { type: 'integer', minimum: 1 },
-  target_rest_seconds: { type: 'integer', minimum: 0 },
+  exercise_order: { type: 'integer', minimum: 1, maximum: 20 },
+  target_sets: { type: 'integer', minimum: 1, maximum: 6 },
+  target_reps_min: { type: 'integer', minimum: 1, maximum: 30 },
+  target_reps_max: { type: 'integer', minimum: 1, maximum: 30 },
+  target_rest_seconds: { type: 'integer', minimum: 0, maximum: 300 },
   substitution_note: { type: 'string' },
 };
 
-function buildResponseSchema(daysPerWeek: number, exerciseIds: string[]) {
+// Same session-length -> exercise-count heuristic as src/lib/workout-plan.ts
+// (this Deno function can't import client code), used only to bound how
+// many exercises a single day can legally contain -- not a hard target, the
+// system prompt still drives the model's actual choice within this range.
+function estimateExerciseCountRange(sessionLengthMinutes: number): { min: number; max: number } {
+  const usableMinutes = Math.max(0, sessionLengthMinutes - 10);
+  const estimate = Math.max(1, Math.round(usableMinutes / 10));
+  return { min: Math.max(1, estimate - 2), max: estimate + 2 };
+}
+
+function buildResponseSchema(
+  daysPerWeek: number,
+  sessionLengthMinutes: number,
+  exerciseIds: string[],
+) {
+  const { min: minExercisesPerDay, max: maxExercisesPerDay } =
+    estimateExerciseCountRange(sessionLengthMinutes);
   return {
     type: 'object',
     required: ['split_type', 'adjustment_type', 'reasoning', 'days'],
@@ -75,9 +98,19 @@ function buildResponseSchema(daysPerWeek: number, exerciseIds: string[]) {
           properties: {
             exercises: {
               type: 'array',
+              minItems: Math.min(minExercisesPerDay, exerciseIds.length),
+              maxItems: Math.min(maxExercisesPerDay, exerciseIds.length),
               items: {
                 type: 'object',
-                required: ['exercise_id', 'exercise_name', 'exercise_order'],
+                required: [
+                  'exercise_id',
+                  'exercise_name',
+                  'exercise_order',
+                  'target_sets',
+                  'target_reps_min',
+                  'target_reps_max',
+                  'target_rest_seconds',
+                ],
                 properties: {
                   ...EXERCISE_PROPERTIES,
                   exercise_id: { type: 'string', enum: exerciseIds },
@@ -107,7 +140,7 @@ Substitution logic: when equipment is unavailable or an injury is flagged, subst
 
 Injury handling: exclude any movement that directly loads a flagged injury/limitation, substitute per the rule above, and note why. Never program through reported pain.
 
-Only select exercises from the provided list of available exercise IDs -- these are already filtered to the user's available equipment. Return exactly training_days_per_week entries in "days", each holding an ordered list of exercises (exercise_order starting at 1) with target_sets/target_reps_min/target_reps_max/target_rest_seconds set for every exercise (all are strength exercises). Respond only with JSON matching the required schema.`;
+Only select exercises from the provided list of available exercise IDs -- these are already filtered to the user's available equipment. Return exactly training_days_per_week entries in "days", each holding an ordered, non-empty list of exercises (exercise_order starting at 1) with target_sets (1-6), target_reps_min and target_reps_max (1-30, min <= max), and target_rest_seconds (0-300) set for every exercise (all are strength exercises). Reusing the same exercise on multiple days is fine when the available list is small, but never inflate target_sets, target_reps, or exercise_order beyond realistic single-exercise values to compensate for limited exercise variety -- it is fine and expected for a muscle group to fall short of the volume landmark when few exercises are available for it. Respond only with JSON matching the required schema.`;
 
 const CHECKIN_RULES = `\n\nThis is a periodic check-in, not a first-time generation. Compare the current plan and the logged-performance summary below against the rules above, then set adjustment_type to exactly one of:
 - "progress": most/all exercises are ready_to_progress (hit the top of their rep range for 2 consecutive sessions) and fatigue/missed-sessions are low -- increase reps toward or past the top of range, or add a small amount of volume, per the overload rule.
@@ -152,9 +185,18 @@ Deno.serve(async (req) => {
     const availableExercises = (exercises ?? []).filter((exercise) =>
       (exercise.equipment as string[]).some((item) => equipmentSet.has(item)),
     );
-    if (availableExercises.length === 0) {
+    const musclesCovered = new Set(availableExercises.map((exercise) => exercise.muscle_group));
+    // Below this, there isn't enough real exercise variety to build a sane
+    // multi-day split -- forcing the model to fit real muscle-group
+    // coverage out of a handful of exercises is exactly what produced empty
+    // days and absurd set/rep numbers before. Fail clearly instead.
+    if (availableExercises.length < 6 || musclesCovered.size < 5) {
       return new Response(
-        JSON.stringify({ ok: false, error: 'No exercises match the selected equipment' }),
+        JSON.stringify({
+          ok: false,
+          error:
+            'Not enough exercises match your selected equipment to build a full routine. Please select more equipment in your coach profile.',
+        }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
     }
@@ -196,7 +238,11 @@ ${ctx.weight_trend ? `Weight trend: ${ctx.weight_trend.previous_kg}kg -> ${ctx.w
     const result = (await callAIProvider({
       prompt: userPrompt,
       systemInstruction,
-      responseSchema: buildResponseSchema(body.training_days_per_week, exerciseIds),
+      responseSchema: buildResponseSchema(
+        body.training_days_per_week,
+        body.session_length_minutes,
+        exerciseIds,
+      ),
     })) as { split_type: SplitType; adjustment_type: string; reasoning: string; days: unknown[] };
 
     return new Response(JSON.stringify({ ok: true, ...result }), {
