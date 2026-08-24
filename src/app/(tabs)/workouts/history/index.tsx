@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { LineChart } from '@/components/ui/line-chart';
 import { Screen } from '@/components/ui/screen';
 import { useMeasurements } from '@/hooks/use-measurements';
 import { usePersonalRecords, useWorkoutLogsInRange } from '@/hooks/use-workout-history';
@@ -215,7 +216,7 @@ export default function WorkoutHistory() {
                 ))}
               </View>
               {metricPoints.length > 0 ? (
-                <BarChart
+                <LineChart
                   data={metricPoints.map((p) => ({
                     label: formatShortDate(p.measuredAt.slice(0, 10)),
                     value: p.value,
