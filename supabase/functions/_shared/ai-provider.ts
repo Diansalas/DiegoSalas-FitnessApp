@@ -9,7 +9,7 @@ import Ajv from 'npm:ajv@8';
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.6-flash';
 const TIMEOUT_MS = 30_000;
 const MAX_RETRIES = 2;
 const RETRY_DELAYS_MS = [1_000, 3_000];
