@@ -20,7 +20,10 @@ const RESPONSE_SCHEMA = {
         properties: {
           name: { type: 'string', minLength: 1 },
           confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
-          estimated_quantity: { type: ['string', 'null'] },
+          // Gemini's structured-output schema doesn't support JSON-Schema
+          // type unions (e.g. ["string", "null"]) -- use "" for unknown
+          // instead of null, enforced via the system instruction below.
+          estimated_quantity: { type: 'string' },
         },
       },
     },
@@ -38,6 +41,7 @@ Rules:
 - If a photo is blurry, too dark, or otherwise unusable, say so honestly in "notes" rather than guessing at its contents.
 - If the fridge/pantry appears empty or near-empty, return an honest empty or near-empty list -- do not pad it with guesses.
 - A shorter, honest list is better than a longer, partly-invented one.
+- Use an empty string for "estimated_quantity" when you can't estimate a quantity -- never omit the field.
 
 Respond only with JSON matching the required schema.`;
 
@@ -84,9 +88,13 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
-    return new Response(JSON.stringify({ ok: false, error: 'Unexpected error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    console.error('[extract-ingredients] unexpected error', error);
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        error: error instanceof Error ? error.message : 'Unexpected error',
+      }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    );
   }
 });

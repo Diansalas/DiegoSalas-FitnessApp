@@ -97,7 +97,9 @@ export async function callAIProvider(request: CallAIProviderRequest): Promise<un
   if (lastError instanceof AIProviderError) {
     throw lastError;
   }
-  throw new AIProviderError('AI provider call failed', lastError);
+  const causeMessage = lastError instanceof Error ? lastError.message : String(lastError);
+  console.error('[ai-provider] final failure', causeMessage);
+  throw new AIProviderError(`AI provider call failed: ${causeMessage}`, lastError);
 }
 
 async function requestOnce(

@@ -79,8 +79,8 @@ export default function FridgeScan() {
         pathname: '/(tabs)/meals/generate/fridge-review',
         params: { scanId: scan.id },
       });
-    } catch {
-      setError("Couldn't read your photos. Check they're clear and well-lit, then try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't read your photos. Please try again.");
     } finally {
       setExtracting(false);
     }

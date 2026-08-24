@@ -73,10 +73,8 @@ export default function GenerateResults() {
     setError(null);
     generate(requestPayload)
       .then(setMeals)
-      .catch(() =>
-        setError(
-          "Couldn't generate a meal plan that fits. Try a different time budget or add more ingredients.",
-        ),
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "Couldn't generate a meal plan."),
       )
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,8 +89,8 @@ export default function GenerateResults() {
       setMeals((current) =>
         current ? current.map((meal) => (meal.meal_slot_id === slotId ? newMeal : meal)) : current,
       );
-    } catch {
-      setError("Couldn't regenerate that meal. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't regenerate that meal.");
     } finally {
       setRegeneratingSlotId(null);
     }
