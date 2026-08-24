@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
+import { RestTimer } from '@/components/ui/rest-timer';
 import { StepProgress } from '@/components/ui/step-progress';
 import { useRecipe, useRecipeSteps } from '@/hooks/use-recipes';
 import { useSignedUrl } from '@/hooks/use-signed-url';
@@ -36,47 +37,6 @@ function StepVideo({ path }: { path: string }) {
   const signedUrl = useSignedUrl('recipe-videos', path);
   if (!signedUrl.data) return null;
   return <StepVideoPlayer uri={signedUrl.data} />;
-}
-
-function StepTimer({ durationSeconds }: { durationSeconds: number }) {
-  const [remaining, setRemaining] = useState(durationSeconds);
-  const [running, setRunning] = useState(false);
-
-  useEffect(() => {
-    setRemaining(durationSeconds);
-    setRunning(false);
-  }, [durationSeconds]);
-
-  useEffect(() => {
-    if (!running || remaining <= 0) return;
-    const interval = setInterval(() => {
-      setRemaining((current) => Math.max(0, current - 1));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [running, remaining]);
-
-  const minutes = Math.floor(remaining / 60);
-  const seconds = remaining % 60;
-
-  return (
-    <View className="items-center gap-3 rounded-2xl bg-surface p-4 dark:bg-surface-dark">
-      <Text className="text-3xl font-bold text-text dark:text-text-dark">
-        {minutes}:{String(seconds).padStart(2, '0')}
-      </Text>
-      <Button
-        label={running ? 'Pause' : remaining === 0 ? 'Restart' : 'Start timer'}
-        variant="secondary"
-        onPress={() => {
-          if (remaining === 0) {
-            setRemaining(durationSeconds);
-            setRunning(true);
-          } else {
-            setRunning((current) => !current);
-          }
-        }}
-      />
-    </View>
-  );
 }
 
 export default function CookMode() {
@@ -129,7 +89,9 @@ export default function CookMode() {
           {step.step_text}
         </Text>
 
-        {step.duration_seconds ? <StepTimer durationSeconds={step.duration_seconds} /> : null}
+        {step.duration_seconds ? (
+          <RestTimer durationSeconds={step.duration_seconds} startLabel="Start timer" />
+        ) : null}
       </View>
 
       <View className="flex-row gap-3 p-4">
