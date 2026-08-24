@@ -7,8 +7,14 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { useCreateFridgeScan, useUpdateFridgeScan } from '@/hooks/use-fridge-scan';
 import { useMediaPicker, type PickedMedia } from '@/hooks/use-media-picker';
+import { invokeEdgeFunction } from '@/lib/edge-functions';
 import { uploadToBucket } from '@/lib/storage';
-import { supabase } from '@/lib/supabase';
+
+type ExtractIngredientsResponse = {
+  ok: true;
+  items: { name: string; confidence: 'high' | 'medium' | 'low'; estimated_quantity: string }[];
+  notes: string;
+};
 
 export default function FridgeScan() {
   const router = useRouter();
@@ -61,14 +67,9 @@ export default function FridgeScan() {
       );
       await updateFridgeScan.mutateAsync({ id: scan.id, updates: { photo_paths: photoPaths } });
 
-      const { data, error: invokeError } = await supabase.functions.invoke('extract-ingredients', {
-        body: {
-          images: photos.map((photo) => ({ base64: photo.base64, mimeType: photo.mimeType })),
-        },
+      const data = await invokeEdgeFunction<ExtractIngredientsResponse>('extract-ingredients', {
+        images: photos.map((photo) => ({ base64: photo.base64, mimeType: photo.mimeType })),
       });
-      if (invokeError || !data?.ok) {
-        throw new Error(data?.error ?? invokeError?.message ?? 'Extraction failed');
-      }
 
       await updateFridgeScan.mutateAsync({
         id: scan.id,

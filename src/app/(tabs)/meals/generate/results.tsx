@@ -9,8 +9,8 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { useCreateRecipe } from '@/hooks/use-recipes';
 import { useEnsureTodayMealPlanDay, useUpsertMealPlanEntry } from '@/hooks/use-today-meal-plan';
+import { invokeEdgeFunction } from '@/lib/edge-functions';
 import { bucketizePrepTimeMinutes } from '@/lib/recipes';
-import { supabase } from '@/lib/supabase';
 
 type Macros = { protein_g: number; carb_g: number; fat_g: number };
 type IngredientRef = { name: string; quantity: string };
@@ -59,13 +59,11 @@ export default function GenerateResults() {
   const [saving, setSaving] = useState(false);
 
   async function generate(payload: Record<string, unknown>) {
-    const { data, error: invokeError } = await supabase.functions.invoke('generate-meal-plan', {
-      body: payload,
-    });
-    if (invokeError || !data?.ok) {
-      throw new Error(data?.error ?? invokeError?.message ?? 'Generation failed');
-    }
-    return data.meals as GeneratedMeal[];
+    const data = await invokeEdgeFunction<{ ok: true; meals: GeneratedMeal[] }>(
+      'generate-meal-plan',
+      payload,
+    );
+    return data.meals;
   }
 
   useEffect(() => {
