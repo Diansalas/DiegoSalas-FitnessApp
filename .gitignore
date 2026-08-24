@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+.expo-shared/
+dist/
+web-build/
+*.log
+.env
+.env.local
+.env*.local
+.DS_Store
+ios/
+android/
+coverage/
+supabase/.temp/
+supabase/.branches/
+.claude/settings.local.json
