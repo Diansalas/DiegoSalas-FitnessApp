@@ -107,6 +107,12 @@ export default function Targets() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const [mode, setMode] = useState<'calculate' | 'manual'>('calculate');
+  const [manualCalories, setManualCalories] = useState('');
+  const [manualProtein, setManualProtein] = useState('');
+  const [manualCarb, setManualCarb] = useState('');
+  const [manualFat, setManualFat] = useState('');
+
   useEffect(() => {
     if (!profile.data) return;
     setSex((profile.data.sex as Sex) ?? null);
@@ -117,6 +123,14 @@ export default function Targets() {
     setDietaryRestrictions(profile.data.dietary_restrictions ?? []);
     const staples = profile.data.pantry_staples;
     setPantryStaples(Array.isArray(staples) ? (staples as string[]) : []);
+
+    if (profile.data.calorie_target_is_custom) {
+      setMode('manual');
+      setManualCalories(profile.data.calorie_target ? String(profile.data.calorie_target) : '');
+      setManualProtein(profile.data.protein_g_target ? String(profile.data.protein_g_target) : '');
+      setManualCarb(profile.data.carb_g_target ? String(profile.data.carb_g_target) : '');
+      setManualFat(profile.data.fat_g_target ? String(profile.data.fat_g_target) : '');
+    }
   }, [profile.data]);
 
   useEffect(() => {
@@ -187,6 +201,50 @@ export default function Targets() {
         carb_g_target: result.carbG,
         fat_g_target: result.fatG,
         nutrition_calculated_at: result.calculatedAt,
+      });
+      router.back();
+    } catch {
+      setFormError('Something went wrong saving your target. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSaveManual() {
+    setFormError(null);
+
+    const calories = Number(manualCalories);
+    const protein = Number(manualProtein);
+    const carb = Number(manualCarb);
+    const fat = Number(manualFat);
+
+    if (!calories || calories <= 0) {
+      setFormError('Enter a valid daily calorie target.');
+      return;
+    }
+    if (!protein || protein < 0 || !carb || carb < 0 || !fat || fat < 0) {
+      setFormError('Enter valid protein, carb, and fat targets (in grams).');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (weightKg) {
+        await addMeasurement.mutateAsync(Number(weightKg));
+      }
+      await updateProfile.mutateAsync({
+        sex,
+        age_years: ageYears ? Number(ageYears) : null,
+        height_cm: heightCm ? Number(heightCm) : null,
+        activity_level: activityLevel,
+        goal,
+        dietary_restrictions: dietaryRestrictions,
+        pantry_staples: pantryStaples,
+        calorie_target_is_custom: true,
+        calorie_target: calories,
+        protein_g_target: protein,
+        carb_g_target: carb,
+        fat_g_target: fat,
       });
       router.back();
     } catch {
@@ -303,47 +361,107 @@ export default function Targets() {
           />
         </View>
 
+        <View className="gap-2">
+          <Text className="text-sm font-medium text-text dark:text-text-dark">Daily target</Text>
+          <View className="flex-row gap-2">
+            <Chip
+              label="Calculate for me"
+              variant={mode === 'calculate' ? 'selected' : 'default'}
+              onPress={() => setMode('calculate')}
+            />
+            <Chip
+              label="I have my own target"
+              variant={mode === 'manual' ? 'selected' : 'default'}
+              onPress={() => setMode('manual')}
+            />
+          </View>
+        </View>
+
         {formError ? (
           <Text className="text-sm text-danger dark:text-danger-dark">{formError}</Text>
         ) : null}
 
-        <Button label="Calculate target" onPress={handleCalculate} variant="secondary" />
-
-        {result ? (
+        {mode === 'manual' ? (
           <View className="gap-3 rounded-2xl border border-border bg-surface p-4 dark:border-border-dark dark:bg-surface-dark">
-            <Text className="text-lg font-bold text-text dark:text-text-dark">
-              {result.calorieTarget} kcal/day
-            </Text>
-            <Text className="text-base text-text-muted dark:text-text-muted-dark">
-              {result.proteinG}g protein · {result.carbG}g carbs · {result.fatG}g fat
-            </Text>
             <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-              BMR {result.bmr} · TDEE {result.tdee}
+              Enter the target given to you (e.g. by a doctor or nutritionist). This won&apos;t be
+              overwritten by the calculator.
             </Text>
+            <TextField
+              label="Daily calories (kcal)"
+              value={manualCalories}
+              onChangeText={setManualCalories}
+              keyboardType="number-pad"
+            />
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <TextField
+                  label="Protein (g)"
+                  value={manualProtein}
+                  onChangeText={setManualProtein}
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextField
+                  label="Carbs (g)"
+                  value={manualCarb}
+                  onChangeText={setManualCarb}
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextField
+                  label="Fat (g)"
+                  value={manualFat}
+                  onChangeText={setManualFat}
+                  keyboardType="number-pad"
+                />
+              </View>
+            </View>
+            <Button label="Save target" onPress={handleSaveManual} loading={saving} />
+          </View>
+        ) : (
+          <>
+            <Button label="Calculate target" onPress={handleCalculate} variant="secondary" />
 
-            {result.belowSafetyFloor ? (
-              <View className="gap-2 rounded-xl bg-warning/15 p-3 dark:bg-warning-dark/20">
-                <Text className="text-sm text-warning dark:text-warning-dark">
-                  This target is below the general safe minimum. Please confirm you understand the
-                  tradeoffs before saving.
+            {result ? (
+              <View className="gap-3 rounded-2xl border border-border bg-surface p-4 dark:border-border-dark dark:bg-surface-dark">
+                <Text className="text-lg font-bold text-text dark:text-text-dark">
+                  {result.calorieTarget} kcal/day
                 </Text>
-                <View className="flex-row items-center gap-2">
-                  <Switch value={confirmedUnsafe} onValueChange={setConfirmedUnsafe} />
-                  <Text className="text-sm text-text dark:text-text-dark">I understand</Text>
-                </View>
+                <Text className="text-base text-text-muted dark:text-text-muted-dark">
+                  {result.proteinG}g protein · {result.carbG}g carbs · {result.fatG}g fat
+                </Text>
+                <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+                  BMR {result.bmr} · TDEE {result.tdee}
+                </Text>
+
+                {result.belowSafetyFloor ? (
+                  <View className="gap-2 rounded-xl bg-warning/15 p-3 dark:bg-warning-dark/20">
+                    <Text className="text-sm text-warning dark:text-warning-dark">
+                      This target is below the general safe minimum. Please confirm you understand
+                      the tradeoffs before saving.
+                    </Text>
+                    <View className="flex-row items-center gap-2">
+                      <Switch value={confirmedUnsafe} onValueChange={setConfirmedUnsafe} />
+                      <Text className="text-sm text-text dark:text-text-dark">I understand</Text>
+                    </View>
+                  </View>
+                ) : null}
+
+                {hasCustomTarget ? (
+                  <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+                    You currently have a custom target of {profile.data?.calorie_target} kcal.
+                    Saving will replace it with this calculated value.
+                  </Text>
+                ) : null}
+
+                <Button label="Save target" onPress={handleSave} loading={saving} />
               </View>
             ) : null}
-
-            {hasCustomTarget ? (
-              <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-                You currently have a custom target of {profile.data?.calorie_target} kcal. Saving
-                will replace it with this calculated value.
-              </Text>
-            ) : null}
-
-            <Button label="Save target" onPress={handleSave} loading={saving} />
-          </View>
-        ) : null}
+          </>
+        )}
       </ScrollView>
     </Screen>
   );
