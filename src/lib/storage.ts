@@ -1,0 +1,46 @@
+import { supabase } from '@/lib/supabase';
+
+type BucketName = 'recipe-photos' | 'recipe-videos' | 'fridge-scans';
+
+// Every private bucket uses the same path convention: <user_id>/<...>, which
+// is exactly what each bucket's storage.objects RLS policy checks against.
+export async function uploadToBucket(
+  bucket: BucketName,
+  path: string,
+  localUri: string,
+  contentType: string,
+): Promise<string> {
+  const response = await fetch(localUri);
+  const blob = await response.blob();
+
+  const { error } = await supabase.storage.from(bucket).upload(path, blob, {
+    contentType,
+    upsert: true,
+  });
+  if (error) {
+    throw error;
+  }
+  return path;
+}
+
+export async function getSignedUrl(
+  bucket: BucketName,
+  path: string,
+  expiresInSeconds = 3600,
+): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .createSignedUrl(path, expiresInSeconds);
+  if (error || !data) {
+    throw error ?? new Error('Failed to create signed URL');
+  }
+  return data.signedUrl;
+}
+
+export async function deleteFromBucket(bucket: BucketName, paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const { error } = await supabase.storage.from(bucket).remove(paths);
+  if (error) {
+    throw error;
+  }
+}
