@@ -6,10 +6,7 @@ export type PickedMedia = {
   mimeType: string;
 };
 
-function toPickedMedia(
-  asset: ImagePicker.ImagePickerAsset,
-  fallbackMimeType: string,
-): PickedMedia {
+function toPickedMedia(asset: ImagePicker.ImagePickerAsset, fallbackMimeType: string): PickedMedia {
   return {
     uri: asset.uri,
     base64: asset.base64 ?? null,
