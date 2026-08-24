@@ -12,6 +12,7 @@ export function TextField({ label, error, ...inputProps }: TextFieldProps) {
       <TextInput
         className={
           'rounded-lg border px-3 py-2.5 text-base text-text dark:text-text-dark ' +
+          (inputProps.multiline ? 'min-h-24 ' : '') +
           (error
             ? 'border-danger dark:border-danger-dark'
             : 'border-border dark:border-border-dark')
@@ -19,6 +20,7 @@ export function TextField({ label, error, ...inputProps }: TextFieldProps) {
         placeholderTextColor="#a1a1aa"
         autoCapitalize="none"
         autoCorrect={false}
+        textAlignVertical={inputProps.multiline ? 'top' : undefined}
         {...inputProps}
       />
       {error ? <Text className="text-sm text-danger dark:text-danger-dark">{error}</Text> : null}
