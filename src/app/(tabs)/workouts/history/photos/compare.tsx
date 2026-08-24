@@ -13,9 +13,20 @@ function ComparisonImage({ path, label }: { path: string; label: string }) {
     <View className="flex-1 gap-2">
       <Text className="text-center text-sm font-medium text-text dark:text-text-dark">{label}</Text>
       {signedUrl.data ? (
-        <Image source={{ uri: signedUrl.data }} className="aspect-[3/4] w-full rounded-xl" />
+        <Image
+          source={{ uri: signedUrl.data }}
+          // NativeWind can't reliably translate an arbitrary aspect-ratio
+          // class (aspect-[3/4]) to React Native's numeric aspectRatio style
+          // -- it was resolving to an invalid value, collapsing the image to
+          // zero height (a blank box). Use a plain numeric style instead.
+          style={{ width: '100%', aspectRatio: 3 / 4 }}
+          className="rounded-xl"
+        />
       ) : (
-        <View className="aspect-[3/4] w-full rounded-xl bg-surface dark:bg-surface-dark" />
+        <View
+          style={{ width: '100%', aspectRatio: 3 / 4 }}
+          className="rounded-xl bg-surface dark:bg-surface-dark"
+        />
       )}
     </View>
   );
