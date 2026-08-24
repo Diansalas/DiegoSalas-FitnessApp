@@ -18,7 +18,41 @@ const PRESET_OPTIONS: { value: DateRangePreset; label: string }[] = [
   { value: 'yesterday', label: 'Yesterday' },
   { value: 'week', label: 'Week' },
   { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year' },
 ];
+
+type MeasurementMetric = {
+  key:
+    | 'weight_kg'
+    | 'waist_cm'
+    | 'chest_cm'
+    | 'hips_cm'
+    | 'right_bicep_cm'
+    | 'right_thigh_cm'
+    | 'back_cm';
+  label: string;
+  chartTitle: string;
+};
+
+const MEASUREMENT_METRICS: MeasurementMetric[] = [
+  { key: 'weight_kg', label: 'Weight', chartTitle: 'Weight (kg)' },
+  { key: 'waist_cm', label: 'Waist', chartTitle: 'Waist (cm)' },
+  { key: 'chest_cm', label: 'Chest', chartTitle: 'Chest (cm)' },
+  { key: 'hips_cm', label: 'Hips', chartTitle: 'Hips (cm)' },
+  { key: 'right_bicep_cm', label: 'Right bicep', chartTitle: 'Right bicep (cm)' },
+  { key: 'right_thigh_cm', label: 'Right thigh', chartTitle: 'Right thigh (cm)' },
+  { key: 'back_cm', label: 'Back', chartTitle: 'Back (cm)' },
+];
+
+function readMetricValue(
+  measurement: { weight_kg: number | null; body_measurements: unknown },
+  metricKey: MeasurementMetric['key'],
+): number | null {
+  if (metricKey === 'weight_kg') return measurement.weight_kg;
+  const bodyMeasurements = measurement.body_measurements as Record<string, number> | null;
+  const value = bodyMeasurements?.[metricKey];
+  return typeof value === 'number' ? value : null;
+}
 
 export default function WorkoutHistory() {
   const router = useRouter();
@@ -26,6 +60,7 @@ export default function WorkoutHistory() {
 
   const [preset, setPreset] = useState<DateRangePreset | 'custom'>('week');
   const [customRange, setCustomRange] = useState<{ startISO: string; endISO: string } | null>(null);
+  const [metricKey, setMetricKey] = useState<MeasurementMetric['key']>('weight_kg');
 
   useEffect(() => {
     if (params.rangeStart && params.rangeEnd) {
@@ -46,13 +81,12 @@ export default function WorkoutHistory() {
   const loading = rangeSummary.isLoading || personalRecords.isLoading || measurements.isLoading;
   const error = rangeSummary.error ?? personalRecords.error ?? measurements.error;
 
-  const weightPoints =
-    measurements.data?.filter(
-      (m) =>
-        m.weight_kg != null &&
-        m.measured_at.slice(0, 10) >= startISO &&
-        m.measured_at.slice(0, 10) <= endISO,
-    ) ?? [];
+  const selectedMetric = MEASUREMENT_METRICS.find((m) => m.key === metricKey)!;
+
+  const metricPoints = (measurements.data ?? [])
+    .filter((m) => m.measured_at.slice(0, 10) >= startISO && m.measured_at.slice(0, 10) <= endISO)
+    .map((m) => ({ measuredAt: m.measured_at, value: readMetricValue(m, metricKey) }))
+    .filter((p): p is { measuredAt: string; value: number } => p.value != null);
 
   return (
     <Screen>
@@ -168,13 +202,23 @@ export default function WorkoutHistory() {
 
             <View className="gap-2">
               <Text className="text-lg font-semibold text-text dark:text-text-dark">
-                Weight (kg)
+                {selectedMetric.chartTitle}
               </Text>
-              {weightPoints.length > 0 ? (
+              <View className="flex-row flex-wrap gap-2">
+                {MEASUREMENT_METRICS.map((metric) => (
+                  <Chip
+                    key={metric.key}
+                    label={metric.label}
+                    variant={metricKey === metric.key ? 'selected' : 'default'}
+                    onPress={() => setMetricKey(metric.key)}
+                  />
+                ))}
+              </View>
+              {metricPoints.length > 0 ? (
                 <BarChart
-                  data={weightPoints.map((m) => ({
-                    label: formatShortDate(m.measured_at.slice(0, 10)),
-                    value: m.weight_kg!,
+                  data={metricPoints.map((p) => ({
+                    label: formatShortDate(p.measuredAt.slice(0, 10)),
+                    value: p.value,
                   }))}
                 />
               ) : (

@@ -40,7 +40,7 @@ export function formatShortDate(dateISO: string): string {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-export type DateRangePreset = 'today' | 'yesterday' | 'week' | 'month';
+export type DateRangePreset = 'today' | 'yesterday' | 'week' | 'month' | 'year';
 
 export type DateRange = { startISO: string; endISO: string };
 
@@ -64,8 +64,13 @@ export function getDateRangeForPreset(preset: DateRangePreset): DateRange {
     start.setDate(start.getDate() - 6);
     return { startISO: toISO(start), endISO: todayISO };
   }
+  if (preset === 'month') {
+    const start = new Date(`${todayISO}T00:00:00`);
+    start.setDate(start.getDate() - 29);
+    return { startISO: toISO(start), endISO: todayISO };
+  }
   const start = new Date(`${todayISO}T00:00:00`);
-  start.setDate(start.getDate() - 29);
+  start.setDate(start.getDate() - 364);
   return { startISO: toISO(start), endISO: todayISO };
 }
 
