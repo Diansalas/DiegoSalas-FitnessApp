@@ -83,9 +83,14 @@ export function useLogSet() {
       exerciseId: string;
       workoutPlanExerciseId: string | null;
       setNumber: number;
-      reps: number;
-      weightKg: number;
+      // Strength sets provide reps+weightKg; cardio entries provide
+      // durationSeconds (+ optional distanceKm) instead -- exercise_logs'
+      // strength-or-cardio check constraint enforces one or the other.
+      reps?: number;
+      weightKg?: number;
       rpe?: number;
+      durationSeconds?: number;
+      distanceKm?: number;
       notes?: string;
     }) => {
       const { data, error } = await supabase
@@ -96,9 +101,11 @@ export function useLogSet() {
           exercise_id: input.exerciseId,
           workout_plan_exercise_id: input.workoutPlanExerciseId,
           set_number: input.setNumber,
-          reps: input.reps,
-          weight_kg: input.weightKg,
+          reps: input.reps ?? null,
+          weight_kg: input.weightKg ?? null,
           rpe: input.rpe ?? null,
+          duration_seconds: input.durationSeconds ?? null,
+          distance_km: input.distanceKm ?? null,
           notes: input.notes ?? null,
         })
         .select()

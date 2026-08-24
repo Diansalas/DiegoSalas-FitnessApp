@@ -8,6 +8,7 @@ export type RecipeFilters = {
 
 export type ExerciseFilters = {
   muscleGroup?: string;
+  isCardio?: boolean;
 };
 
 export const queryKeys = {
@@ -34,6 +35,8 @@ export const queryKeys = {
     ['workout-sessions', 'today', userId, dateISO] as const,
   weeklyVolume: (userId: string, weeks: number) =>
     ['workout-history', 'weekly-volume', userId, weeks] as const,
+  cardioMinutes: (userId: string, weeks: number) =>
+    ['workout-history', 'cardio-minutes', userId, weeks] as const,
   personalRecords: (userId: string) => ['workout-history', 'personal-records', userId] as const,
   readyToProgress: (workoutPlanExerciseId: string, excludeSessionId?: string) =>
     [
@@ -42,4 +45,7 @@ export const queryKeys = {
       workoutPlanExerciseId,
       excludeSessionId ?? null,
     ] as const,
+  workoutLogsRange: (userId: string, startISO: string, endISO: string) =>
+    ['workout-history', 'range', userId, startISO, endISO] as const,
+  progressPhotos: (userId: string) => ['progress-photos', userId] as const,
 };

@@ -25,29 +25,45 @@ const MUSCLE_GROUPS = [
 
 export default function ExerciseLibrary() {
   const router = useRouter();
+  const [isCardio, setIsCardio] = useState(false);
   const [muscleGroup, setMuscleGroup] = useState<string | undefined>(undefined);
-  const exercises = useExercises({ muscleGroup });
+  const exercises = useExercises({ muscleGroup: isCardio ? undefined : muscleGroup, isCardio });
 
   return (
     <Screen>
       <ScrollView contentContainerClassName="gap-4 pb-8" showsVerticalScrollIndicator={false}>
         <Text className="text-2xl font-bold text-text dark:text-text-dark">Exercise Library</Text>
 
-        <View className="flex-row flex-wrap gap-2">
+        <View className="flex-row gap-2">
           <Chip
-            label="All"
-            variant={!muscleGroup ? 'selected' : 'default'}
-            onPress={() => setMuscleGroup(undefined)}
+            label="Strength"
+            variant={!isCardio ? 'selected' : 'default'}
+            onPress={() => setIsCardio(false)}
           />
-          {MUSCLE_GROUPS.map((group) => (
-            <Chip
-              key={group}
-              label={group.replace('_', ' ')}
-              variant={muscleGroup === group ? 'selected' : 'default'}
-              onPress={() => setMuscleGroup(group)}
-            />
-          ))}
+          <Chip
+            label="Cardio"
+            variant={isCardio ? 'selected' : 'default'}
+            onPress={() => setIsCardio(true)}
+          />
         </View>
+
+        {!isCardio ? (
+          <View className="flex-row flex-wrap gap-2">
+            <Chip
+              label="All"
+              variant={!muscleGroup ? 'selected' : 'default'}
+              onPress={() => setMuscleGroup(undefined)}
+            />
+            {MUSCLE_GROUPS.map((group) => (
+              <Chip
+                key={group}
+                label={group.replace('_', ' ')}
+                variant={muscleGroup === group ? 'selected' : 'default'}
+                onPress={() => setMuscleGroup(group)}
+              />
+            ))}
+          </View>
+        ) : null}
 
         {exercises.isLoading ? (
           <ActivityIndicator />
@@ -64,8 +80,8 @@ export default function ExerciseLibrary() {
                   {exercise.name}
                 </Text>
                 <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-                  {exercise.muscle_group.replace('_', ' ')}
-                  {exercise.equipment.length > 0 ? ` · ${exercise.equipment.join(', ')}` : ''}
+                  {isCardio ? '' : `${exercise.muscle_group.replace('_', ' ')} · `}
+                  {exercise.equipment.join(', ')}
                 </Text>
               </Card>
             ))}

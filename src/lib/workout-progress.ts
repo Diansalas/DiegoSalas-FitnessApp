@@ -24,32 +24,68 @@ export function computeReadyToProgress(logs: ExerciseLogPoint[], targetRepsMax: 
 }
 
 export type WeeklyVolumeBucket = { weekStartISO: string; totalSets: number };
+export type CardioMinutesBucket = { weekStartISO: string; totalMinutes: number };
+
+function bucketByWeek(
+  dateAndValue: { dateISO: string; value: number }[],
+  weeks: number,
+  getWeekStartISO: (dateISO: string) => string,
+  today: string,
+): { weekStartISO: string; total: number }[] {
+  const buckets = new Map<string, number>();
+  for (const { dateISO, value } of dateAndValue) {
+    const weekStart = getWeekStartISO(dateISO);
+    buckets.set(weekStart, (buckets.get(weekStart) ?? 0) + value);
+  }
+  const ordered: { weekStartISO: string; total: number }[] = [];
+  const cursor = new Date(`${getWeekStartISO(today)}T00:00:00`);
+  for (let i = weeks - 1; i >= 0; i--) {
+    const d = new Date(cursor);
+    d.setDate(d.getDate() - i * 7);
+    const weekStartISO = d.toISOString().slice(0, 10);
+    ordered.push({ weekStartISO, total: buckets.get(weekStartISO) ?? 0 });
+  }
+  return ordered;
+}
 
 // Primary volume metric = total logged sets per week (not tonnage) --
 // matches the unit workout-programming-rules' own volume-landmark table
 // uses (sets/week), and avoids cross-exercise weight-magnitude skew tonnage
-// would introduce when summed across unrelated lifts.
+// would introduce when summed across unrelated lifts. Callers filter out
+// cardio logs before calling this (cardio has no "set").
 export function computeWeeklyVolume(
   logs: { logged_at: string }[],
   weeks: number,
   getWeekStartISO: (dateISO: string) => string,
   today: string,
 ): WeeklyVolumeBucket[] {
-  const buckets = new Map<string, number>();
-  for (const log of logs) {
-    const dateISO = log.logged_at.slice(0, 10);
-    const weekStart = getWeekStartISO(dateISO);
-    buckets.set(weekStart, (buckets.get(weekStart) ?? 0) + 1);
-  }
-  const ordered: WeeklyVolumeBucket[] = [];
-  const cursor = new Date(`${getWeekStartISO(today)}T00:00:00`);
-  for (let i = weeks - 1; i >= 0; i--) {
-    const d = new Date(cursor);
-    d.setDate(d.getDate() - i * 7);
-    const weekStartISO = d.toISOString().slice(0, 10);
-    ordered.push({ weekStartISO, totalSets: buckets.get(weekStartISO) ?? 0 });
-  }
-  return ordered;
+  const buckets = bucketByWeek(
+    logs.map((log) => ({ dateISO: log.logged_at.slice(0, 10), value: 1 })),
+    weeks,
+    getWeekStartISO,
+    today,
+  );
+  return buckets.map((b) => ({ weekStartISO: b.weekStartISO, totalSets: b.total }));
+}
+
+// Companion chart for cardio: total logged minutes per week. Callers filter
+// to logs with a non-null duration_seconds before calling this.
+export function computeCardioMinutes(
+  logs: { logged_at: string; duration_seconds: number }[],
+  weeks: number,
+  getWeekStartISO: (dateISO: string) => string,
+  today: string,
+): CardioMinutesBucket[] {
+  const buckets = bucketByWeek(
+    logs.map((log) => ({
+      dateISO: log.logged_at.slice(0, 10),
+      value: log.duration_seconds / 60,
+    })),
+    weeks,
+    getWeekStartISO,
+    today,
+  );
+  return buckets.map((b) => ({ weekStartISO: b.weekStartISO, totalMinutes: Math.round(b.total) }));
 }
 
 export type PersonalRecord = {

@@ -161,46 +161,52 @@ export type Database = {
       exercise_logs: {
         Row: {
           created_at: string;
+          distance_km: number | null;
+          duration_seconds: number | null;
           exercise_id: string;
           id: string;
           logged_at: string;
           notes: string | null;
-          reps: number;
+          reps: number | null;
           rpe: number | null;
           set_number: number;
           updated_at: string;
           user_id: string;
-          weight_kg: number;
+          weight_kg: number | null;
           workout_plan_exercise_id: string | null;
           workout_session_id: string;
         };
         Insert: {
           created_at?: string;
+          distance_km?: number | null;
+          duration_seconds?: number | null;
           exercise_id: string;
           id?: string;
           logged_at?: string;
           notes?: string | null;
-          reps: number;
+          reps?: number | null;
           rpe?: number | null;
           set_number: number;
           updated_at?: string;
           user_id: string;
-          weight_kg: number;
+          weight_kg?: number | null;
           workout_plan_exercise_id?: string | null;
           workout_session_id: string;
         };
         Update: {
           created_at?: string;
+          distance_km?: number | null;
+          duration_seconds?: number | null;
           exercise_id?: string;
           id?: string;
           logged_at?: string;
           notes?: string | null;
-          reps?: number;
+          reps?: number | null;
           rpe?: number | null;
           set_number?: number;
           updated_at?: string;
           user_id?: string;
-          weight_kg?: number;
+          weight_kg?: number | null;
           workout_plan_exercise_id?: string | null;
           workout_session_id?: string;
         };
@@ -236,6 +242,7 @@ export type Database = {
           id: string;
           instructions: string;
           is_active: boolean;
+          is_cardio: boolean;
           muscle_group: string;
           name: string;
           substitute_exercise_id: string | null;
@@ -248,6 +255,7 @@ export type Database = {
           id?: string;
           instructions: string;
           is_active?: boolean;
+          is_cardio?: boolean;
           muscle_group: string;
           name: string;
           substitute_exercise_id?: string | null;
@@ -260,6 +268,7 @@ export type Database = {
           id?: string;
           instructions?: string;
           is_active?: boolean;
+          is_cardio?: boolean;
           muscle_group?: string;
           name?: string;
           substitute_exercise_id?: string | null;
@@ -561,6 +570,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      progress_photos: {
+        Row: {
+          created_at: string;
+          id: string;
+          notes: string | null;
+          photo_path: string;
+          taken_at: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          notes?: string | null;
+          photo_path: string;
+          taken_at?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          notes?: string | null;
+          photo_path?: string;
+          taken_at?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       recipe_steps: {
         Row: {
           created_at: string;
@@ -733,10 +772,12 @@ export type Database = {
           exercise_order: number;
           id: string;
           notes: string | null;
-          target_reps_max: number;
-          target_reps_min: number;
-          target_rest_seconds: number;
-          target_sets: number;
+          target_distance_km: number | null;
+          target_duration_seconds: number | null;
+          target_reps_max: number | null;
+          target_reps_min: number | null;
+          target_rest_seconds: number | null;
+          target_sets: number | null;
           updated_at: string;
           user_id: string;
           workout_plan_day_id: string;
@@ -747,10 +788,12 @@ export type Database = {
           exercise_order: number;
           id?: string;
           notes?: string | null;
-          target_reps_max: number;
-          target_reps_min: number;
-          target_rest_seconds: number;
-          target_sets: number;
+          target_distance_km?: number | null;
+          target_duration_seconds?: number | null;
+          target_reps_max?: number | null;
+          target_reps_min?: number | null;
+          target_rest_seconds?: number | null;
+          target_sets?: number | null;
           updated_at?: string;
           user_id: string;
           workout_plan_day_id: string;
@@ -761,10 +804,12 @@ export type Database = {
           exercise_order?: number;
           id?: string;
           notes?: string | null;
-          target_reps_max?: number;
-          target_reps_min?: number;
-          target_rest_seconds?: number;
-          target_sets?: number;
+          target_distance_km?: number | null;
+          target_duration_seconds?: number | null;
+          target_reps_max?: number | null;
+          target_reps_min?: number | null;
+          target_rest_seconds?: number | null;
+          target_sets?: number | null;
           updated_at?: string;
           user_id?: string;
           workout_plan_day_id?: string;

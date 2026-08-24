@@ -33,11 +33,18 @@ function PlanExerciseCard({
   onMoveUp: () => void;
   onMoveDown: () => void;
 }) {
+  const isCardio = planExercise.exercise.is_cardio;
   const [expanded, setExpanded] = useState(false);
-  const [sets, setSets] = useState(String(planExercise.target_sets));
-  const [repsMin, setRepsMin] = useState(String(planExercise.target_reps_min));
-  const [repsMax, setRepsMax] = useState(String(planExercise.target_reps_max));
-  const [rest, setRest] = useState(String(planExercise.target_rest_seconds));
+  const [sets, setSets] = useState(String(planExercise.target_sets ?? 3));
+  const [repsMin, setRepsMin] = useState(String(planExercise.target_reps_min ?? 8));
+  const [repsMax, setRepsMax] = useState(String(planExercise.target_reps_max ?? 12));
+  const [rest, setRest] = useState(String(planExercise.target_rest_seconds ?? 90));
+  const [durationMinutes, setDurationMinutes] = useState(
+    String(planExercise.target_duration_seconds ? planExercise.target_duration_seconds / 60 : 20),
+  );
+  const [distanceKm, setDistanceKm] = useState(
+    planExercise.target_distance_km != null ? String(planExercise.target_distance_km) : '',
+  );
   const [notes, setNotes] = useState(planExercise.notes ?? '');
 
   const readyToProgress = useReadyToProgress({
@@ -48,16 +55,27 @@ function PlanExerciseCard({
   const deletePlanExercise = useDeletePlanExercise();
 
   async function handleSave() {
-    await updatePlanExercise.mutateAsync({
-      id: planExercise.id,
-      updates: {
-        target_sets: Number(sets),
-        target_reps_min: Number(repsMin),
-        target_reps_max: Number(repsMax),
-        target_rest_seconds: Number(rest),
-        notes: notes.trim() || null,
-      },
-    });
+    if (isCardio) {
+      await updatePlanExercise.mutateAsync({
+        id: planExercise.id,
+        updates: {
+          target_duration_seconds: Math.round(Number(durationMinutes) * 60),
+          target_distance_km: distanceKm ? Number(distanceKm) : null,
+          notes: notes.trim() || null,
+        },
+      });
+    } else {
+      await updatePlanExercise.mutateAsync({
+        id: planExercise.id,
+        updates: {
+          target_sets: Number(sets),
+          target_reps_min: Number(repsMin),
+          target_reps_max: Number(repsMax),
+          target_rest_seconds: Number(rest),
+          notes: notes.trim() || null,
+        },
+      });
+    }
     setExpanded(false);
   }
 
@@ -71,10 +89,19 @@ function PlanExerciseCard({
             </Text>
             {readyToProgress.data ? <Chip label="Ready to progress" variant="success" /> : null}
           </View>
-          <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-            {planExercise.target_sets} × {planExercise.target_reps_min}-
-            {planExercise.target_reps_max} · {planExercise.target_rest_seconds}s rest
-          </Text>
+          {isCardio ? (
+            <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+              {planExercise.target_duration_seconds
+                ? `${Math.round(planExercise.target_duration_seconds / 60)} min`
+                : 'No target set'}
+              {planExercise.target_distance_km ? ` · ${planExercise.target_distance_km} km` : ''}
+            </Text>
+          ) : (
+            <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+              {planExercise.target_sets} × {planExercise.target_reps_min}-
+              {planExercise.target_reps_max} · {planExercise.target_rest_seconds}s rest
+            </Text>
+          )}
           {planExercise.notes ? (
             <Text className="text-sm text-text-muted dark:text-text-muted-dark">
               {planExercise.notes}
@@ -89,38 +116,61 @@ function PlanExerciseCard({
 
       {expanded ? (
         <View className="mt-3 gap-3 border-t border-border pt-3 dark:border-border-dark">
-          <View className="flex-row gap-3">
-            <View className="flex-1">
+          {isCardio ? (
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <TextField
+                  label="Target duration (min)"
+                  value={durationMinutes}
+                  onChangeText={setDurationMinutes}
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextField
+                  label="Target distance (km, optional)"
+                  value={distanceKm}
+                  onChangeText={setDistanceKm}
+                  keyboardType="decimal-pad"
+                />
+              </View>
+            </View>
+          ) : (
+            <>
+              <View className="flex-row gap-3">
+                <View className="flex-1">
+                  <TextField
+                    label="Sets"
+                    value={sets}
+                    onChangeText={setSets}
+                    keyboardType="number-pad"
+                  />
+                </View>
+                <View className="flex-1">
+                  <TextField
+                    label="Min reps"
+                    value={repsMin}
+                    onChangeText={setRepsMin}
+                    keyboardType="number-pad"
+                  />
+                </View>
+                <View className="flex-1">
+                  <TextField
+                    label="Max reps"
+                    value={repsMax}
+                    onChangeText={setRepsMax}
+                    keyboardType="number-pad"
+                  />
+                </View>
+              </View>
               <TextField
-                label="Sets"
-                value={sets}
-                onChangeText={setSets}
+                label="Rest (seconds)"
+                value={rest}
+                onChangeText={setRest}
                 keyboardType="number-pad"
               />
-            </View>
-            <View className="flex-1">
-              <TextField
-                label="Min reps"
-                value={repsMin}
-                onChangeText={setRepsMin}
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextField
-                label="Max reps"
-                value={repsMax}
-                onChangeText={setRepsMax}
-                keyboardType="number-pad"
-              />
-            </View>
-          </View>
-          <TextField
-            label="Rest (seconds)"
-            value={rest}
-            onChangeText={setRest}
-            keyboardType="number-pad"
-          />
+            </>
+          )}
           <TextField label="Notes (optional)" value={notes} onChangeText={setNotes} multiline />
           <View className="flex-row gap-3">
             <View className="flex-1">

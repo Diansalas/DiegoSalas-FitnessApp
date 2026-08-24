@@ -19,6 +19,9 @@ export function useExercises(filters: ExerciseFilters = {}) {
       if (filters.muscleGroup) {
         query = query.eq('muscle_group', filters.muscleGroup);
       }
+      if (filters.isCardio !== undefined) {
+        query = query.eq('is_cardio', filters.isCardio);
+      }
       const { data, error } = await query;
       if (error) throw error;
       return data;
