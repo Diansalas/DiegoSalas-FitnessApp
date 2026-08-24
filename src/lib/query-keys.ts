@@ -6,9 +6,14 @@ export type RecipeFilters = {
   favoritedOnly?: boolean;
 };
 
+export type ExerciseFilters = {
+  muscleGroup?: string;
+};
+
 export const queryKeys = {
   profile: (userId: string) => ['profile', userId] as const,
   latestMeasurement: (userId: string) => ['measurements', 'latest', userId] as const,
+  measurements: (userId: string) => ['measurements', 'list', userId] as const,
   mealSlots: (userId: string) => ['meal-slots', userId] as const,
   latestReviewedFridgeScan: (userId: string) =>
     ['fridge-scans', 'latest-reviewed', userId] as const,
@@ -19,4 +24,22 @@ export const queryKeys = {
     steps: (recipeId: string) => ['recipe-steps', recipeId] as const,
   },
   mealPlanDay: (userId: string, dateISO: string) => ['meal-plan-day', userId, dateISO] as const,
+  exercises: {
+    list: (filters: ExerciseFilters) => ['exercises', filters] as const,
+    detail: (exerciseId: string) => ['exercises', exerciseId] as const,
+  },
+  activeWorkoutPlan: (userId: string) => ['workout-plans', 'active', userId] as const,
+  workoutSession: (sessionId: string) => ['workout-sessions', sessionId] as const,
+  todaysWorkoutSession: (userId: string, dateISO: string) =>
+    ['workout-sessions', 'today', userId, dateISO] as const,
+  weeklyVolume: (userId: string, weeks: number) =>
+    ['workout-history', 'weekly-volume', userId, weeks] as const,
+  personalRecords: (userId: string) => ['workout-history', 'personal-records', userId] as const,
+  readyToProgress: (workoutPlanExerciseId: string, excludeSessionId?: string) =>
+    [
+      'workout-history',
+      'ready-to-progress',
+      workoutPlanExerciseId,
+      excludeSessionId ?? null,
+    ] as const,
 };
