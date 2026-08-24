@@ -46,9 +46,10 @@ Every user-owned table needs a Row Level Security policy so a user can only read
 
 ## Custom skills — already written, install before Phase 0
 
-Rather than having Claude Code invent this logic mid-build, all nine skills below are pre-written in full (exact formulas, thresholds, schemas, and UX rules) and delivered as a separate `fitness-app-skills.zip`. Before starting Phase 0: unzip it and copy the `.claude` folder into this project's root (same level as `package.json`), then tell Claude Code: *"Read the skills in .claude/skills before we start, and follow them throughout the build."* Claude Code will pull in the relevant one automatically whenever the work matches what it's for.
+Rather than having Claude Code invent this logic mid-build, all nine skills below are pre-written in full (exact formulas, thresholds, schemas, and UX rules) and delivered as a separate `fitness-app-skills.zip`. Before starting Phase 0: unzip it and copy the `.claude` folder into this project's root (same level as `package.json`), then tell Claude Code: _"Read the skills in .claude/skills before we start, and follow them throughout the build."_ Claude Code will pull in the relevant one automatically whenever the work matches what it's for.
 
 Domain logic:
+
 - **`nutrition-formulas`** — the exact BMR/TDEE equations and macro-split ranges per goal.
 - **`meal-plan-generator`** — the exact meal-generation algorithm and output contract.
 - **`fridge-photo-extraction`** — the vision-extraction approach and the mandatory review-before-use rule.
@@ -57,6 +58,7 @@ Domain logic:
 - **`admin-backoffice-ux`** — the back-office screen rules (previews, confirms, versioning, no raw editors, access control).
 
 Engineering conventions (keep the build itself high quality, not just the product logic):
+
 - **`ai-provider-integration`** — the single swappable AI-call module, retry/error/logging rules.
 - **`supabase-schema-conventions`** — naming, required columns, default-deny RLS, migrations, storage buckets.
 - **`app-quality-bar`** — the loading/empty/error-state requirement and definition of done for every phase.

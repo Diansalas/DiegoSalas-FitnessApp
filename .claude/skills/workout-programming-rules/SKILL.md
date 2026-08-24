@@ -9,12 +9,12 @@ These are general fitness-programming heuristics (not medical advice) used to ke
 
 ## Split selection by frequency
 
-| Days/week | Recommended split |
-|---|---|
-| 2–3 | Full body each session |
-| 4 | Upper/Lower |
-| 5 | Upper/Lower + 1 full body, or push/pull/legs + 2 |
-| 6 | Push/Pull/Legs, repeated twice |
+| Days/week | Recommended split                                |
+| --------- | ------------------------------------------------ |
+| 2–3       | Full body each session                           |
+| 4         | Upper/Lower                                      |
+| 5         | Upper/Lower + 1 full body, or push/pull/legs + 2 |
+| 6         | Push/Pull/Legs, repeated twice                   |
 
 Adjust toward simpler splits (full body) for beginners regardless of available days — more frequent practice of fewer movements beats a complex split early on.
 
@@ -24,11 +24,11 @@ Rough estimate: `usable_minutes = session_minutes − 10` (warm-up/cool-down). E
 
 ## Weekly volume landmarks (working sets per muscle group per week)
 
-| Experience level | Sets/week per major muscle group |
-|---|---|
-| Beginner (<1 year training) | 8–12 |
-| Intermediate (1–3 years) | 12–18 |
-| Advanced (3+ years) | 16–22 |
+| Experience level            | Sets/week per major muscle group |
+| --------------------------- | -------------------------------- |
+| Beginner (<1 year training) | 8–12                             |
+| Intermediate (1–3 years)    | 12–18                            |
+| Advanced (3+ years)         | 16–22                            |
 
 Treat these as ranges (Minimum Effective Volume to Maximum Recoverable Volume), not fixed numbers — start new users near the bottom of their range and increase over weeks based on recovery, not immediately at the top.
 

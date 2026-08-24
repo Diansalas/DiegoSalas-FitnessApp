@@ -23,6 +23,7 @@ Ask the model to return only ingredients it can identify with reasonable confide
 ## Mandatory review step — never skip this
 
 The extracted list is **never** applied directly to meal generation. It always goes through an editable checklist screen first:
+
 - High-confidence items pre-checked.
 - Medium/low-confidence items shown but unchecked, with the confidence level visible.
 - User can add anything missed, remove anything wrong, and adjust quantities, before confirming.

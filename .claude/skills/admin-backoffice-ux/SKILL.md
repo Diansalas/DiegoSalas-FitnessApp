@@ -10,7 +10,7 @@ The person using this back office is not a developer. Every screen in this area 
 ## Every editable setting shows
 
 1. The current value.
-2. A one-line, plain-language description of what it actually affects downstream (not the field name — what it *does*).
+2. A one-line, plain-language description of what it actually affects downstream (not the field name — what it _does_).
 3. Wherever feasible, a live preview of the effect before saving — e.g. changing the calorie formula's activity multiplier shows "with your current profile, today's target would become: 2,150 kcal" right on the settings screen, not just after saving.
 
 ## Confirm before anything wide-blast-radius

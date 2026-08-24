@@ -8,6 +8,7 @@ description: Use as the definition-of-done check before considering any screen o
 ## Every data screen needs all three states, not just the happy path
 
 A screen that fetches or submits data isn't done until it handles:
+
 1. **Loading** — a visible loading indicator, not a blank screen while data fetches.
 2. **Empty** — a clear message plus a next action when there's genuinely no data yet (e.g. "No recipes yet — generate your first meal plan" with a button), never a bare blank list or a generic "no data" string.
 3. **Error** — a clear message plus a retry action when a fetch or submit fails, never a silent failure, a raw error stack, or an infinite spinner.
@@ -25,6 +26,7 @@ A phase or feature isn't complete because the code compiles or "should work" —
 ## Definition of done, per phase
 
 A phase is complete when all of the following are true:
+
 - Builds with no TypeScript errors.
 - Runs on-device via Expo Go.
 - The core happy path for that phase works end-to-end with real input.

@@ -18,13 +18,13 @@ If the profile doesn't collect a binary sex field, average the two constants (+5
 
 `TDEE = BMR × activity_multiplier`
 
-| Activity level | Multiplier |
-|---|---|
-| Sedentary (little/no exercise) | 1.2 |
-| Light (exercise 1–3 days/week) | 1.375 |
-| Moderate (exercise 3–5 days/week) | 1.55 |
-| Active (exercise 6–7 days/week) | 1.725 |
-| Very active (hard daily exercise / physical job) | 1.9 |
+| Activity level                                   | Multiplier |
+| ------------------------------------------------ | ---------- |
+| Sedentary (little/no exercise)                   | 1.2        |
+| Light (exercise 1–3 days/week)                   | 1.375      |
+| Moderate (exercise 3–5 days/week)                | 1.55       |
+| Active (exercise 6–7 days/week)                  | 1.725      |
+| Very active (hard daily exercise / physical job) | 1.9        |
 
 Store the multiplier used, not just the resulting number, so it can be recalculated when inputs change.
 
@@ -40,11 +40,11 @@ Store the multiplier used, not just the resulting number, so it can be recalcula
 
 Protein is the primary driver, set per kg of bodyweight; fat is set as a percentage of total calories; carbs fill the remainder.
 
-| Goal | Protein (g/kg bodyweight) | Fat (% of calories) | Carbs |
-|---|---|---|---|
-| Fat loss | 1.8–2.2 | 25–30% | remainder |
-| Maintenance | 1.6–2.0 | 25–35% | remainder |
-| Muscle gain | 1.6–2.2 | 20–30% | remainder (higher carb to fuel training) |
+| Goal        | Protein (g/kg bodyweight) | Fat (% of calories) | Carbs                                    |
+| ----------- | ------------------------- | ------------------- | ---------------------------------------- |
+| Fat loss    | 1.8–2.2                   | 25–30%              | remainder                                |
+| Maintenance | 1.6–2.0                   | 25–35%              | remainder                                |
+| Muscle gain | 1.6–2.2                   | 20–30%              | remainder (higher carb to fuel training) |
 
 Conversion: 1g protein = 4 kcal, 1g carb = 4 kcal, 1g fat = 9 kcal. Always compute grams from the calorie target, not the other way around, and round to the nearest gram. If the computed carb grams would go negative (rare, only at very low calorie targets with high protein/fat inputs), reduce fat% toward the low end of its range first before touching protein.
 

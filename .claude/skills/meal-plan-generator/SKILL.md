@@ -20,6 +20,7 @@ Default: split the daily calorie target evenly across the N meal slots, ±10% to
 ## What "healthy" means here (concrete, not vague)
 
 A generated recipe must satisfy all of:
+
 - Built from whole/minimally-processed ingredients as the base (protein + vegetables/fruit + whole-food carb source), not primarily packaged/processed foods.
 - Added sugar per serving ≤ 10g, unless the dish is fruit-based (fruit's natural sugar doesn't count against this).
 - Not deep-fried as the primary cooking method.
@@ -36,7 +37,7 @@ These are defaults — expose them as back-office-editable settings (see `admin-
 
 ## Time budget enforcement
 
-Track **active time** (hands-on prep/cook time) separately from **total time** (including passive time like baking, marinating, resting). A recipe fits a time bucket if its *active* time fits — a 10-minute-active, 30-minute-total baked dish is a valid match for the "10 min" bucket, and the UI should show both numbers so this isn't confusing.
+Track **active time** (hands-on prep/cook time) separately from **total time** (including passive time like baking, marinating, resting). A recipe fits a time bucket if its _active_ time fits — a 10-minute-active, 30-minute-total baked dish is a valid match for the "10 min" bucket, and the UI should show both numbers so this isn't confusing.
 
 ## Fallback behavior — never fake a fit
 
