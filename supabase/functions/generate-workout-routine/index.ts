@@ -1,10 +1,120 @@
-// TODO(AI Coach feature phase): implement the routine generation/adjustment
-// logic defined in .claude/skills/workout-programming-rules. This stub only
-// proves the route exists and is auth-gated; callAIProvider() from
-// _shared/ai-provider.ts is what it will call once implemented.
+// Real implementation, per .claude/skills/workout-programming-rules. Handles
+// both first-time routine generation and check-in adjustments through the
+// same request/response shape -- checkin_context being present or absent is
+// the only branch. Only strength exercises are programmed here; the skill
+// has no cardio-placement rules, so cardio stays a manual plan addition
+// (already supported by the Phase 3 plan editor).
 
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { getAuthedUser, AuthError } from '../_shared/auth.ts';
+import { callAIProvider, AIProviderError } from '../_shared/ai-provider.ts';
 import { corsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
+
+type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
+type PrimaryGoal = 'fat_loss' | 'maintenance' | 'muscle_gain' | 'strength' | 'general_fitness';
+type SplitType = 'full_body' | 'upper_lower' | 'push_pull_legs' | 'custom';
+
+type CheckinContext = {
+  current_plan: {
+    exercise_name: string;
+    target_sets: number | null;
+    target_reps_min: number | null;
+    target_reps_max: number | null;
+  }[];
+  performance_summary: {
+    exercise_name: string;
+    target_reps_max: number | null;
+    ready_to_progress: boolean;
+  }[];
+  sessions_expected: number;
+  sessions_logged: number;
+  reported_fatigue_level: 'low' | 'moderate' | 'high';
+  weight_trend: { previous_kg: number; current_kg: number } | null;
+};
+
+type GenerateRequest = {
+  training_days_per_week: number;
+  session_length_minutes: number;
+  experience_level: ExperienceLevel;
+  primary_goal: PrimaryGoal;
+  injuries_limitations: string[];
+  equipment_available: string[];
+  suggested_split_type: SplitType;
+  checkin_context?: CheckinContext;
+};
+
+const SPLIT_TYPES: SplitType[] = ['full_body', 'upper_lower', 'push_pull_legs', 'custom'];
+const ADJUSTMENT_TYPES = ['initial', 'progress', 'hold', 'deload', 'reduce'];
+
+const EXERCISE_PROPERTIES = {
+  exercise_id: { type: 'string' },
+  exercise_name: { type: 'string' },
+  exercise_order: { type: 'integer', minimum: 1 },
+  target_sets: { type: 'integer', minimum: 1 },
+  target_reps_min: { type: 'integer', minimum: 1 },
+  target_reps_max: { type: 'integer', minimum: 1 },
+  target_rest_seconds: { type: 'integer', minimum: 0 },
+  substitution_note: { type: 'string' },
+};
+
+function buildResponseSchema(daysPerWeek: number, exerciseIds: string[]) {
+  return {
+    type: 'object',
+    required: ['split_type', 'adjustment_type', 'reasoning', 'days'],
+    properties: {
+      split_type: { type: 'string', enum: SPLIT_TYPES },
+      adjustment_type: { type: 'string', enum: ADJUSTMENT_TYPES },
+      reasoning: { type: 'string', minLength: 1 },
+      days: {
+        type: 'array',
+        minItems: daysPerWeek,
+        maxItems: daysPerWeek,
+        items: {
+          type: 'object',
+          required: ['exercises'],
+          properties: {
+            exercises: {
+              type: 'array',
+              items: {
+                type: 'object',
+                required: ['exercise_id', 'exercise_name', 'exercise_order'],
+                properties: {
+                  ...EXERCISE_PROPERTIES,
+                  exercise_id: { type: 'string', enum: exerciseIds },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+const PROGRAMMING_RULES = `You are an evidence-based strength-training coach generating or adjusting a workout routine. Follow these rules exactly (they are not medical advice; always let a user-flagged injury or limitation override any rule below):
+
+Split selection by frequency: 2-3 days/week -> full body each session. 4 days -> upper/lower. 5 days -> upper/lower plus one full body, or push/pull/legs plus two. 6 days -> push/pull/legs repeated twice. Bias toward simpler splits (full body) for beginners regardless of available days.
+
+Session length -> exercise count: usable_minutes = session_minutes - 10 (warm-up/cool-down). Each exercise takes about 10 minutes including working sets and rest. exercise_count is roughly usable_minutes / 10, adjusted down slightly for compound-heavy sessions and up slightly for isolation-heavy sessions.
+
+Weekly volume landmarks (working sets per muscle group per week): beginner (<1 year) 8-12, intermediate (1-3 years) 12-18, advanced (3+ years) 16-22. Treat these as ranges -- start new users near the bottom and increase over time, never immediately at the top.
+
+Progressive overload: only increase weight or reps when all prescribed sets hit the top of the target rep range with good form for two consecutive sessions. Never increase load based on a single good session.
+
+Deload cadence: program a deload (~40-50% volume reduction, same or lighter weight) every 4-6 weeks of progressive loading, or immediately if performance has regressed for 2 consecutive sessions.
+
+Substitution logic: when equipment is unavailable or an injury is flagged, substitute an exercise training the same movement pattern and muscle group -- never simply drop a muscle group from the week. Explain any substitution briefly in that exercise's substitution_note.
+
+Injury handling: exclude any movement that directly loads a flagged injury/limitation, substitute per the rule above, and note why. Never program through reported pain.
+
+Only select exercises from the provided list of available exercise IDs -- these are already filtered to the user's available equipment. Return exactly training_days_per_week entries in "days", each holding an ordered list of exercises (exercise_order starting at 1) with target_sets/target_reps_min/target_reps_max/target_rest_seconds set for every exercise (all are strength exercises). Respond only with JSON matching the required schema.`;
+
+const CHECKIN_RULES = `\n\nThis is a periodic check-in, not a first-time generation. Compare the current plan and the logged-performance summary below against the rules above, then set adjustment_type to exactly one of:
+- "progress": most/all exercises are ready_to_progress (hit the top of their rep range for 2 consecutive sessions) and fatigue/missed-sessions are low -- increase reps toward or past the top of range, or add a small amount of volume, per the overload rule.
+- "hold": mixed or insufficient signal -- repeat the same prescription as-is.
+- "deload": performance has regressed, fatigue is high, or the plan has been running long enough that a scheduled deload is due -- reduce volume ~40-50% at the same or lighter target.
+- "reduce": many sessions were missed or fatigue is consistently high -- reduce volume and/or the number of training days.
+Always explain the reasoning behind the chosen adjustment_type in the "reasoning" field -- never change the plan silently.`;
 
 Deno.serve(async (req) => {
   const preflight = handleCorsPreflight(req);
@@ -12,11 +122,86 @@ Deno.serve(async (req) => {
 
   try {
     await getAuthedUser(req);
+    const authHeader = req.headers.get('Authorization')!;
 
-    return new Response(
-      JSON.stringify({ ok: false, error: 'generate-workout-routine is not implemented yet' }),
-      { status: 501, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    const body = (await req.json()) as GenerateRequest;
+    if (!body.training_days_per_week || !Array.isArray(body.equipment_available)) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: 'training_days_per_week and equipment_available are required',
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_ANON_KEY')!,
+      { global: { headers: { Authorization: authHeader } } },
     );
+
+    const { data: exercises, error: exercisesError } = await supabase
+      .from('exercises')
+      .select('id, name, muscle_group, equipment')
+      .eq('is_active', true)
+      .eq('is_cardio', false);
+    if (exercisesError) throw exercisesError;
+
+    const equipmentSet = new Set(body.equipment_available);
+    const availableExercises = (exercises ?? []).filter((exercise) =>
+      (exercise.equipment as string[]).some((item) => equipmentSet.has(item)),
+    );
+    if (availableExercises.length === 0) {
+      return new Response(
+        JSON.stringify({ ok: false, error: 'No exercises match the selected equipment' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+    const exerciseIds = availableExercises.map((exercise) => exercise.id);
+
+    const exerciseCatalog = availableExercises
+      .map(
+        (exercise) =>
+          `- id: ${exercise.id}, name: "${exercise.name}", muscle group: ${exercise.muscle_group}, equipment: ${(exercise.equipment as string[]).join('/')}`,
+      )
+      .join('\n');
+
+    let userPrompt = `Training days/week: ${body.training_days_per_week} (suggested split: ${body.suggested_split_type})
+Session length: ${body.session_length_minutes} minutes
+Experience level: ${body.experience_level}
+Primary goal: ${body.primary_goal}
+Injuries/limitations: ${body.injuries_limitations.length > 0 ? body.injuries_limitations.join(', ') : 'none reported'}
+Equipment available: ${body.equipment_available.join(', ')}
+
+Available exercises (choose exercise_id only from this list):
+${exerciseCatalog}`;
+
+    if (body.checkin_context) {
+      const ctx = body.checkin_context;
+      userPrompt += `\n\nCurrent plan:\n${ctx.current_plan.map((e) => `- ${e.exercise_name}: ${e.target_sets ?? '?'} sets x ${e.target_reps_min ?? '?'}-${e.target_reps_max ?? '?'} reps`).join('\n')}
+
+Logged-performance summary since last check-in:
+${ctx.performance_summary.map((p) => `- ${p.exercise_name}: target top of range ${p.target_reps_max ?? 'n/a'}, ready to progress: ${p.ready_to_progress}`).join('\n')}
+
+Sessions expected since last check-in: ${ctx.sessions_expected}. Sessions actually logged: ${ctx.sessions_logged}.
+Reported fatigue level: ${ctx.reported_fatigue_level}.
+${ctx.weight_trend ? `Weight trend: ${ctx.weight_trend.previous_kg}kg -> ${ctx.weight_trend.current_kg}kg (supporting context only, not a rule input).` : ''}`;
+    } else {
+      userPrompt += `\n\nThis is a first-time routine generation -- set adjustment_type to "initial".`;
+    }
+
+    const systemInstruction = PROGRAMMING_RULES + (body.checkin_context ? CHECKIN_RULES : '');
+
+    const result = (await callAIProvider({
+      prompt: userPrompt,
+      systemInstruction,
+      responseSchema: buildResponseSchema(body.training_days_per_week, exerciseIds),
+    })) as { split_type: SplitType; adjustment_type: string; reasoning: string; days: unknown[] };
+
+    return new Response(JSON.stringify({ ok: true, ...result }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   } catch (error) {
     if (error instanceof AuthError) {
       return new Response(JSON.stringify({ ok: false, error: error.message }), {
@@ -24,9 +209,19 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
-    return new Response(JSON.stringify({ ok: false, error: 'Unexpected error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    if (error instanceof AIProviderError) {
+      return new Response(JSON.stringify({ ok: false, error: error.message }), {
+        status: 502,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    console.error('[generate-workout-routine] unexpected error', error);
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        error: error instanceof Error ? error.message : 'Unexpected error',
+      }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    );
   }
 });

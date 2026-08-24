@@ -46,7 +46,12 @@ export function useCreateWorkoutPlan() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: { name: string; splitType: SplitType; daysPerWeek: number }) => {
+    mutationFn: async (input: {
+      name: string;
+      splitType: SplitType;
+      daysPerWeek: number;
+      source?: 'user_created' | 'ai_coach';
+    }) => {
       const { data: plan, error: planError } = await supabase
         .from('workout_plans')
         .insert({
@@ -54,6 +59,7 @@ export function useCreateWorkoutPlan() {
           name: input.name,
           split_type: input.splitType,
           days_per_week: input.daysPerWeek,
+          source: input.source,
         })
         .select()
         .single();
@@ -95,6 +101,30 @@ export function useDeactivateActivePlan() {
         .update({ is_active: false })
         .eq('id', planId);
       if (error) throw error;
+    },
+    onSuccess: () => {
+      if (userId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.activeWorkoutPlan(userId) });
+      }
+    },
+  });
+}
+
+// Bulk insert for the AI coach's generate/check-in accept flows -- one round
+// trip for every exercise across every day, instead of one insert per row.
+export function useCreatePlanExercises() {
+  const { session } = useSession();
+  const userId = session?.user.id;
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (rows: Omit<TablesInsert<'workout_plan_exercises'>, 'user_id'>[]) => {
+      const { data, error } = await supabase
+        .from('workout_plan_exercises')
+        .insert(rows.map((row) => ({ ...row, user_id: userId! })))
+        .select();
+      if (error) throw error;
+      return data;
     },
     onSuccess: () => {
       if (userId) {

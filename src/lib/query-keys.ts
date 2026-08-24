@@ -44,4 +44,7 @@ export const queryKeys = {
   workoutLogsRange: (userId: string, startISO: string, endISO: string) =>
     ['workout-history', 'range', userId, startISO, endISO] as const,
   progressPhotos: (userId: string) => ['progress-photos', userId] as const,
+  aiCoachProfile: (userId: string) => ['ai-coach-profile', userId] as const,
+  aiCoachCheckins: (userId: string) => ['ai-coach-checkins', userId] as const,
+  checkinContext: (planId: string) => ['ai-coach-checkin-context', planId] as const,
 };
