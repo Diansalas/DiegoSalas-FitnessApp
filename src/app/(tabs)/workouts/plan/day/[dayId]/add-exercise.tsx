@@ -1,0 +1,169 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
+import { ErrorState } from '@/components/ui/error-state';
+import { Screen } from '@/components/ui/screen';
+import { TextField } from '@/components/ui/text-field';
+import { useExercises } from '@/hooks/use-exercises';
+import { useActiveWorkoutPlan, useAddPlanExercise } from '@/hooks/use-workout-plan';
+
+const MUSCLE_GROUPS = [
+  'chest',
+  'back',
+  'shoulders',
+  'biceps',
+  'triceps',
+  'quads',
+  'hamstrings',
+  'glutes',
+  'calves',
+  'core',
+  'full_body',
+];
+
+export default function AddPlanExercise() {
+  const { dayId } = useLocalSearchParams<{ dayId: string }>();
+  const router = useRouter();
+  const activePlan = useActiveWorkoutPlan();
+  const [muscleGroup, setMuscleGroup] = useState<string | undefined>(undefined);
+  const exercises = useExercises({ muscleGroup });
+  const addPlanExercise = useAddPlanExercise();
+
+  const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
+  const [sets, setSets] = useState('3');
+  const [repsMin, setRepsMin] = useState('8');
+  const [repsMax, setRepsMax] = useState('12');
+  const [rest, setRest] = useState('90');
+  const [notes, setNotes] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const day = activePlan.data?.workout_plan_days.find((d) => d.id === dayId);
+
+  async function handleAdd() {
+    if (!selectedExerciseId || !day) return;
+    setFormError(null);
+
+    const setsNum = Number(sets);
+    const repsMinNum = Number(repsMin);
+    const repsMaxNum = Number(repsMax);
+    const restNum = Number(rest);
+    if (!setsNum || !repsMinNum || !repsMaxNum || restNum < 0 || repsMaxNum < repsMinNum) {
+      setFormError('Enter valid sets, reps, and rest values.');
+      return;
+    }
+
+    const nextOrder =
+      day.workout_plan_exercises.reduce((max, e) => Math.max(max, e.exercise_order), 0) + 1;
+
+    try {
+      await addPlanExercise.mutateAsync({
+        workout_plan_day_id: dayId!,
+        exercise_id: selectedExerciseId,
+        exercise_order: nextOrder,
+        target_sets: setsNum,
+        target_reps_min: repsMinNum,
+        target_reps_max: repsMaxNum,
+        target_rest_seconds: restNum,
+        notes: notes.trim() || null,
+      });
+      router.back();
+    } catch {
+      setFormError('Could not add this exercise. Please try again.');
+    }
+  }
+
+  return (
+    <Screen>
+      <ScrollView contentContainerClassName="gap-4 pb-8" showsVerticalScrollIndicator={false}>
+        <View className="flex-row flex-wrap gap-2">
+          <Chip
+            label="All"
+            variant={!muscleGroup ? 'selected' : 'default'}
+            onPress={() => setMuscleGroup(undefined)}
+          />
+          {MUSCLE_GROUPS.map((group) => (
+            <Chip
+              key={group}
+              label={group.replace('_', ' ')}
+              variant={muscleGroup === group ? 'selected' : 'default'}
+              onPress={() => setMuscleGroup(group)}
+            />
+          ))}
+        </View>
+
+        {exercises.isLoading ? (
+          <ActivityIndicator />
+        ) : exercises.error ? (
+          <ErrorState message="Couldn't load exercises." onRetry={() => exercises.refetch()} />
+        ) : (
+          <View className="gap-3">
+            {exercises.data?.map((exercise) => (
+              <Card
+                key={exercise.id}
+                onPress={() => setSelectedExerciseId(exercise.id)}
+                className={
+                  selectedExerciseId === exercise.id
+                    ? 'border-primary dark:border-primary-dark'
+                    : ''
+                }
+              >
+                <Text className="text-base font-semibold text-text dark:text-text-dark">
+                  {exercise.name}
+                </Text>
+                <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+                  {exercise.muscle_group.replace('_', ' ')}
+                </Text>
+              </Card>
+            ))}
+          </View>
+        )}
+
+        {selectedExerciseId ? (
+          <View className="gap-3 rounded-2xl border border-border bg-surface p-4 dark:border-border-dark dark:bg-surface-dark">
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <TextField
+                  label="Sets"
+                  value={sets}
+                  onChangeText={setSets}
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextField
+                  label="Min reps"
+                  value={repsMin}
+                  onChangeText={setRepsMin}
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextField
+                  label="Max reps"
+                  value={repsMax}
+                  onChangeText={setRepsMax}
+                  keyboardType="number-pad"
+                />
+              </View>
+            </View>
+            <TextField
+              label="Rest (seconds)"
+              value={rest}
+              onChangeText={setRest}
+              keyboardType="number-pad"
+            />
+            <TextField label="Notes (optional)" value={notes} onChangeText={setNotes} multiline />
+            {formError ? (
+              <Text className="text-sm text-danger dark:text-danger-dark">{formError}</Text>
+            ) : null}
+            <Button label="Add to day" onPress={handleAdd} loading={addPlanExercise.isPending} />
+          </View>
+        ) : null}
+      </ScrollView>
+    </Screen>
+  );
+}
