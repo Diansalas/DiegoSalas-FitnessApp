@@ -7,8 +7,10 @@ import { Chip } from '@/components/ui/chip';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
+import { useAppSetting } from '@/hooks/use-admin-settings';
 import { useAddMeasurement, useLatestMeasurement } from '@/hooks/use-measurements';
 import { useProfile, useUpdateProfile } from '@/hooks/use-profile';
+import { DEFAULT_NUTRITION_FORMULA, type NutritionFormulaDefaults } from '@/lib/app-settings';
 import {
   calculateNutritionTargets,
   type ActivityLevel,
@@ -92,6 +94,10 @@ export default function Targets() {
   const latestMeasurement = useLatestMeasurement();
   const updateProfile = useUpdateProfile();
   const addMeasurement = useAddMeasurement();
+  const nutritionFormula = useAppSetting<NutritionFormulaDefaults>(
+    'nutrition_formula_defaults',
+    DEFAULT_NUTRITION_FORMULA,
+  );
 
   const [sex, setSex] = useState<Sex>(null);
   const [ageYears, setAgeYears] = useState('');
@@ -162,14 +168,17 @@ export default function Targets() {
     }
 
     setResult(
-      calculateNutritionTargets({
-        weightKg: weight,
-        heightCm: height,
-        ageYears: age,
-        sex,
-        activityLevel,
-        goal,
-      }),
+      calculateNutritionTargets(
+        {
+          weightKg: weight,
+          heightCm: height,
+          ageYears: age,
+          sex,
+          activityLevel,
+          goal,
+        },
+        nutritionFormula.data?.value,
+      ),
     );
   }
 

@@ -29,51 +29,63 @@ export type NutritionResult = {
   calculatedAt: string;
 };
 
-const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
-  sedentary: 1.2,
-  light: 1.375,
-  moderate: 1.55,
-  active: 1.725,
-  very_active: 1.9,
+export type NutritionFormulaDefaults = {
+  activity_multipliers: Record<ActivityLevel, number>;
+  calorie_target_factor: Record<Goal, number>;
+  protein_g_per_kg: Record<Goal, number>;
+  fat_percent: Record<Goal, number>;
+  safety_floor_kcal: Record<'male' | 'female', number>;
 };
 
-// Midpoints of each skill-specified range, used as the default intensity.
-const CALORIE_TARGET_FACTOR: Record<Goal, number> = {
-  fat_loss: 0.825, // TDEE - 17.5% (within the 15-20% range)
-  maintenance: 1,
-  muscle_gain: 1.125, // TDEE + 12.5% (within the 10-15% range)
+// Back-office-editable via settings/admin/nutrition-formula.tsx. Midpoints
+// of each skill-specified range are used as the default intensity (e.g.
+// fat_loss: TDEE - 17.5%, within the skill's 15-20% range). This is also
+// the fallback used if the app_settings row is missing/inactive.
+export const DEFAULT_NUTRITION_FORMULA: NutritionFormulaDefaults = {
+  activity_multipliers: {
+    sedentary: 1.2,
+    light: 1.375,
+    moderate: 1.55,
+    active: 1.725,
+    very_active: 1.9,
+  },
+  calorie_target_factor: {
+    fat_loss: 0.825,
+    maintenance: 1,
+    muscle_gain: 1.125,
+  },
+  protein_g_per_kg: {
+    fat_loss: 2.0,
+    maintenance: 1.8,
+    muscle_gain: 1.9,
+  },
+  fat_percent: {
+    fat_loss: 0.275,
+    maintenance: 0.3,
+    muscle_gain: 0.25,
+  },
+  safety_floor_kcal: {
+    male: 1500,
+    female: 1200,
+  },
 };
 
-const PROTEIN_G_PER_KG: Record<Goal, number> = {
-  fat_loss: 2.0,
-  maintenance: 1.8,
-  muscle_gain: 1.9,
-};
-
-const FAT_PERCENT: Record<Goal, number> = {
-  fat_loss: 0.275,
-  maintenance: 0.3,
-  muscle_gain: 0.25,
-};
-
-const SAFETY_FLOOR_KCAL: Record<'male' | 'female', number> = {
-  male: 1500,
-  female: 1200,
-};
-
-export function calculateNutritionTargets(inputs: NutritionInputs): NutritionResult {
+export function calculateNutritionTargets(
+  inputs: NutritionInputs,
+  formulaDefaults: NutritionFormulaDefaults = DEFAULT_NUTRITION_FORMULA,
+): NutritionResult {
   const { weightKg, heightCm, ageYears, sex, activityLevel, goal } = inputs;
 
   const sexConstant = sex === 'male' ? 5 : sex === 'female' ? -161 : -78;
   const bmr = 10 * weightKg + 6.25 * heightCm - 5 * ageYears + sexConstant;
 
-  const activityMultiplier = ACTIVITY_MULTIPLIERS[activityLevel];
+  const activityMultiplier = formulaDefaults.activity_multipliers[activityLevel];
   const tdee = bmr * activityMultiplier;
 
-  const calorieTarget = Math.round(tdee * CALORIE_TARGET_FACTOR[goal]);
+  const calorieTarget = Math.round(tdee * formulaDefaults.calorie_target_factor[goal]);
 
-  const proteinG = Math.round(PROTEIN_G_PER_KG[goal] * weightKg);
-  let fatPercent = FAT_PERCENT[goal];
+  const proteinG = Math.round(formulaDefaults.protein_g_per_kg[goal] * weightKg);
+  let fatPercent = formulaDefaults.fat_percent[goal];
   let fatG = Math.round((calorieTarget * fatPercent) / 9);
   let carbG = Math.round((calorieTarget - proteinG * 4 - fatG * 9) / 4);
 
@@ -85,7 +97,10 @@ export function calculateNutritionTargets(inputs: NutritionInputs): NutritionRes
     carbG = Math.max(0, Math.round((calorieTarget - proteinG * 4 - fatG * 9) / 4));
   }
 
-  const floor = sex === 'male' ? SAFETY_FLOOR_KCAL.male : SAFETY_FLOOR_KCAL.female;
+  const floor =
+    sex === 'male'
+      ? formulaDefaults.safety_floor_kcal.male
+      : formulaDefaults.safety_floor_kcal.female;
 
   return {
     bmr: Math.round(bmr),

@@ -47,4 +47,6 @@ export const queryKeys = {
   aiCoachProfile: (userId: string) => ['ai-coach-profile', userId] as const,
   aiCoachCheckins: (userId: string) => ['ai-coach-checkins', userId] as const,
   checkinContext: (planId: string) => ['ai-coach-checkin-context', planId] as const,
+  appSetting: (key: string) => ['app-settings', key] as const,
+  appSettingHistory: (key: string) => ['app-settings', key, 'history'] as const,
 };

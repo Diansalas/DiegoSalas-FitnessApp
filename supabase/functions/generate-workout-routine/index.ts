@@ -8,6 +8,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { getAuthedUser, AuthError } from '../_shared/auth.ts';
 import { callAIProvider, AIProviderError } from '../_shared/ai-provider.ts';
+import { getAppSetting } from '../_shared/app-settings.ts';
 import { corsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 
 type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
@@ -41,6 +42,31 @@ type GenerateRequest = {
   equipment_available: string[];
   suggested_split_type: SplitType;
   checkin_context?: CheckinContext;
+};
+
+type AICoachDefaults = {
+  volume_landmarks_sets_per_week: Record<ExperienceLevel, { min: number; max: number }>;
+  deload_cadence_weeks: { min: number; max: number };
+  session_length_buffer_minutes: number;
+  minutes_per_exercise: number;
+  min_exercise_pool_size: number;
+  min_muscle_groups_covered: number;
+};
+
+// Back-office-editable via settings/admin/ai-coach-defaults.tsx -- these
+// values match the seeded app_settings row exactly, used only if that row
+// is missing/inactive.
+const AI_COACH_DEFAULTS_FALLBACK: AICoachDefaults = {
+  volume_landmarks_sets_per_week: {
+    beginner: { min: 8, max: 12 },
+    intermediate: { min: 12, max: 18 },
+    advanced: { min: 16, max: 22 },
+  },
+  deload_cadence_weeks: { min: 4, max: 6 },
+  session_length_buffer_minutes: 10,
+  minutes_per_exercise: 10,
+  min_exercise_pool_size: 6,
+  min_muscle_groups_covered: 5,
 };
 
 const SPLIT_TYPES: SplitType[] = ['full_body', 'upper_lower', 'push_pull_legs', 'custom'];
@@ -109,9 +135,12 @@ function clampGeneratedDays(days: GeneratedDay[]): GeneratedDay[] {
 // (this Deno function can't import client code), used only to bound how
 // many exercises a single day can legally contain -- not a hard target, the
 // system prompt still drives the model's actual choice within this range.
-function estimateExerciseCountRange(sessionLengthMinutes: number): { min: number; max: number } {
-  const usableMinutes = Math.max(0, sessionLengthMinutes - 10);
-  const estimate = Math.max(1, Math.round(usableMinutes / 10));
+function estimateExerciseCountRange(
+  sessionLengthMinutes: number,
+  defaults: AICoachDefaults,
+): { min: number; max: number } {
+  const usableMinutes = Math.max(0, sessionLengthMinutes - defaults.session_length_buffer_minutes);
+  const estimate = Math.max(1, Math.round(usableMinutes / defaults.minutes_per_exercise));
   return { min: Math.max(1, estimate - 2), max: estimate + 2 };
 }
 
@@ -119,9 +148,12 @@ function buildResponseSchema(
   daysPerWeek: number,
   sessionLengthMinutes: number,
   exerciseIds: string[],
+  defaults: AICoachDefaults,
 ) {
-  const { min: minExercisesPerDay, max: maxExercisesPerDay } =
-    estimateExerciseCountRange(sessionLengthMinutes);
+  const { min: minExercisesPerDay, max: maxExercisesPerDay } = estimateExerciseCountRange(
+    sessionLengthMinutes,
+    defaults,
+  );
   return {
     type: 'object',
     required: ['split_type', 'adjustment_type', 'reasoning', 'days'],
@@ -165,23 +197,30 @@ function buildResponseSchema(
   };
 }
 
-const PROGRAMMING_RULES = `You are an evidence-based strength-training coach generating or adjusting a workout routine. Follow these rules exactly (they are not medical advice; always let a user-flagged injury or limitation override any rule below):
+// The qualitative rules (split selection, substitution, injury handling)
+// stay as fixed prompt text -- they aren't form-able numeric knobs per
+// admin-backoffice-ux's "only expose proper form controls" rule. Only the
+// numbers come from the back-office-editable AICoachDefaults.
+function buildProgrammingRules(defaults: AICoachDefaults): string {
+  const volume = defaults.volume_landmarks_sets_per_week;
+  return `You are an evidence-based strength-training coach generating or adjusting a workout routine. Follow these rules exactly (they are not medical advice; always let a user-flagged injury or limitation override any rule below):
 
 Split selection by frequency: 2-3 days/week -> full body each session. 4 days -> upper/lower. 5 days -> upper/lower plus one full body, or push/pull/legs plus two. 6 days -> push/pull/legs repeated twice. Bias toward simpler splits (full body) for beginners regardless of available days.
 
-Session length -> exercise count: usable_minutes = session_minutes - 10 (warm-up/cool-down). Each exercise takes about 10 minutes including working sets and rest. exercise_count is roughly usable_minutes / 10, adjusted down slightly for compound-heavy sessions and up slightly for isolation-heavy sessions.
+Session length -> exercise count: usable_minutes = session_minutes - ${defaults.session_length_buffer_minutes} (warm-up/cool-down). Each exercise takes about ${defaults.minutes_per_exercise} minutes including working sets and rest. exercise_count is roughly usable_minutes / ${defaults.minutes_per_exercise}, adjusted down slightly for compound-heavy sessions and up slightly for isolation-heavy sessions.
 
-Weekly volume landmarks (working sets per muscle group per week): beginner (<1 year) 8-12, intermediate (1-3 years) 12-18, advanced (3+ years) 16-22. Treat these as ranges -- start new users near the bottom and increase over time, never immediately at the top.
+Weekly volume landmarks (working sets per muscle group per week): beginner (<1 year) ${volume.beginner.min}-${volume.beginner.max}, intermediate (1-3 years) ${volume.intermediate.min}-${volume.intermediate.max}, advanced (3+ years) ${volume.advanced.min}-${volume.advanced.max}. Treat these as ranges -- start new users near the bottom and increase over time, never immediately at the top.
 
 Progressive overload: only increase weight or reps when all prescribed sets hit the top of the target rep range with good form for two consecutive sessions. Never increase load based on a single good session.
 
-Deload cadence: program a deload (~40-50% volume reduction, same or lighter weight) every 4-6 weeks of progressive loading, or immediately if performance has regressed for 2 consecutive sessions.
+Deload cadence: program a deload (~40-50% volume reduction, same or lighter weight) every ${defaults.deload_cadence_weeks.min}-${defaults.deload_cadence_weeks.max} weeks of progressive loading, or immediately if performance has regressed for 2 consecutive sessions.
 
 Substitution logic: when equipment is unavailable or an injury is flagged, substitute an exercise training the same movement pattern and muscle group -- never simply drop a muscle group from the week. Explain any substitution briefly in that exercise's substitution_note.
 
 Injury handling: exclude any movement that directly loads a flagged injury/limitation, substitute per the rule above, and note why. Never program through reported pain.
 
-Only select exercises from the provided list of available exercise IDs -- these are already filtered to the user's available equipment. Return exactly training_days_per_week entries in "days", each holding an ordered, non-empty list of exercises (exercise_order starting at 1) with target_sets (1-6), target_reps_min and target_reps_max (1-30, min <= max), and target_rest_seconds (0-300) set for every exercise (all are strength exercises). Reusing the same exercise on multiple days is fine when the available list is small, but never inflate target_sets, target_reps, or exercise_order beyond realistic single-exercise values to compensate for limited exercise variety -- it is fine and expected for a muscle group to fall short of the volume landmark when few exercises are available for it. Respond only with JSON matching the required schema.`;
+Only select exercises from the provided list of available exercise IDs -- these are already filtered to the user's available equipment. Return exactly training_days_per_week entries in "days", each holding an ordered, non-empty list of exercises (exercise_order starting at 1) with target_sets (1-${MAX_SETS}), target_reps_min and target_reps_max (1-${MAX_REPS}, min <= max), and target_rest_seconds (0-${MAX_REST_SECONDS}) set for every exercise (all are strength exercises). Reusing the same exercise on multiple days is fine when the available list is small, but never inflate target_sets, target_reps, or exercise_order beyond realistic single-exercise values to compensate for limited exercise variety -- it is fine and expected for a muscle group to fall short of the volume landmark when few exercises are available for it. Respond only with JSON matching the required schema.`;
+}
 
 const CHECKIN_RULES = `\n\nThis is a periodic check-in, not a first-time generation. Compare the current plan and the logged-performance summary below against the rules above, then set adjustment_type to exactly one of:
 - "progress": most/all exercises are ready_to_progress (hit the top of their rep range for 2 consecutive sessions) and fatigue/missed-sessions are low -- increase reps toward or past the top of range, or add a small amount of volume, per the overload rule.
@@ -215,6 +254,12 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } },
     );
 
+    const aiCoachDefaults = await getAppSetting(
+      authHeader,
+      'ai_coach_programming_defaults',
+      AI_COACH_DEFAULTS_FALLBACK,
+    );
+
     const { data: exercises, error: exercisesError } = await supabase
       .from('exercises')
       .select('id, name, muscle_group, equipment')
@@ -231,7 +276,10 @@ Deno.serve(async (req) => {
     // multi-day split -- forcing the model to fit real muscle-group
     // coverage out of a handful of exercises is exactly what produced empty
     // days and absurd set/rep numbers before. Fail clearly instead.
-    if (availableExercises.length < 6 || musclesCovered.size < 5) {
+    if (
+      availableExercises.length < aiCoachDefaults.min_exercise_pool_size ||
+      musclesCovered.size < aiCoachDefaults.min_muscle_groups_covered
+    ) {
       return new Response(
         JSON.stringify({
           ok: false,
@@ -274,7 +322,8 @@ ${ctx.weight_trend ? `Weight trend: ${ctx.weight_trend.previous_kg}kg -> ${ctx.w
       userPrompt += `\n\nThis is a first-time routine generation -- set adjustment_type to "initial".`;
     }
 
-    const systemInstruction = PROGRAMMING_RULES + (body.checkin_context ? CHECKIN_RULES : '');
+    const systemInstruction =
+      buildProgrammingRules(aiCoachDefaults) + (body.checkin_context ? CHECKIN_RULES : '');
 
     const result = (await callAIProvider({
       prompt: userPrompt,
@@ -283,6 +332,7 @@ ${ctx.weight_trend ? `Weight trend: ${ctx.weight_trend.previous_kg}kg -> ${ctx.w
         body.training_days_per_week,
         body.session_length_minutes,
         exerciseIds,
+        aiCoachDefaults,
       ),
     })) as {
       split_type: SplitType;
