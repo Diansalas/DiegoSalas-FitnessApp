@@ -33,10 +33,6 @@ export const queryKeys = {
   workoutSession: (sessionId: string) => ['workout-sessions', sessionId] as const,
   todaysWorkoutSession: (userId: string, dateISO: string) =>
     ['workout-sessions', 'today', userId, dateISO] as const,
-  weeklyVolume: (userId: string, weeks: number) =>
-    ['workout-history', 'weekly-volume', userId, weeks] as const,
-  cardioMinutes: (userId: string, weeks: number) =>
-    ['workout-history', 'cardio-minutes', userId, weeks] as const,
   personalRecords: (userId: string) => ['workout-history', 'personal-records', userId] as const,
   readyToProgress: (workoutPlanExerciseId: string, excludeSessionId?: string) =>
     [

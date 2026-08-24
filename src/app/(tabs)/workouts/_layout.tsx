@@ -12,6 +12,9 @@ export default function WorkoutsLayout() {
       <Stack.Screen name="library/[exerciseId]" options={{ title: 'Exercise' }} />
       <Stack.Screen name="history/index" options={{ title: 'Progress' }} />
       <Stack.Screen name="history/log-measurement" options={{ title: 'Log Measurement' }} />
+      <Stack.Screen name="history/date-range" options={{ title: 'Select Dates' }} />
+      <Stack.Screen name="history/photos/index" options={{ title: 'Progress Photos' }} />
+      <Stack.Screen name="history/photos/compare" options={{ title: 'Compare Photos' }} />
       <Stack.Screen
         name="session/[sessionId]/index"
         options={{

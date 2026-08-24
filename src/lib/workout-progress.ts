@@ -23,69 +23,74 @@ export function computeReadyToProgress(logs: ExerciseLogPoint[], targetRepsMax: 
   );
 }
 
-export type WeeklyVolumeBucket = { weekStartISO: string; totalSets: number };
-export type CardioMinutesBucket = { weekStartISO: string; totalMinutes: number };
+export type RangeSummary = {
+  daysTrained: number;
+  totalSets: number;
+  totalReps: number;
+  totalCardioMinutes: number;
+  series: { bucketStartISO: string; totalSets: number }[];
+};
 
-function bucketByWeek(
-  dateAndValue: { dateISO: string; value: number }[],
-  weeks: number,
+// Powers the Progress view's date-range filter. Buckets the volume series by
+// day for ranges up to ~31 days, or by week for longer custom ranges, so the
+// chart never tries to render more than ~31 bars.
+export function computeRangeSummary(
+  logs: { logged_at: string; reps: number | null; duration_seconds: number | null }[],
+  startISO: string,
+  endISO: string,
+  daysInRange: number,
   getWeekStartISO: (dateISO: string) => string,
-  today: string,
-): { weekStartISO: string; total: number }[] {
-  const buckets = new Map<string, number>();
-  for (const { dateISO, value } of dateAndValue) {
-    const weekStart = getWeekStartISO(dateISO);
-    buckets.set(weekStart, (buckets.get(weekStart) ?? 0) + value);
+): RangeSummary {
+  const distinctDays = new Set<string>();
+  let totalSets = 0;
+  let totalReps = 0;
+  let totalCardioSeconds = 0;
+  const strengthSetsByDate = new Map<string, number>();
+
+  for (const log of logs) {
+    const dateISO = log.logged_at.slice(0, 10);
+    distinctDays.add(dateISO);
+    if (log.reps != null) {
+      totalSets += 1;
+      totalReps += log.reps;
+      strengthSetsByDate.set(dateISO, (strengthSetsByDate.get(dateISO) ?? 0) + 1);
+    }
+    if (log.duration_seconds != null) {
+      totalCardioSeconds += log.duration_seconds;
+    }
   }
-  const ordered: { weekStartISO: string; total: number }[] = [];
-  const cursor = new Date(`${getWeekStartISO(today)}T00:00:00`);
-  for (let i = weeks - 1; i >= 0; i--) {
-    const d = new Date(cursor);
-    d.setDate(d.getDate() - i * 7);
-    const weekStartISO = d.toISOString().slice(0, 10);
-    ordered.push({ weekStartISO, total: buckets.get(weekStartISO) ?? 0 });
+
+  const series: { bucketStartISO: string; totalSets: number }[] = [];
+  const end = new Date(`${endISO}T00:00:00`);
+
+  if (daysInRange <= 31) {
+    const cursor = new Date(`${startISO}T00:00:00`);
+    while (cursor <= end) {
+      const dateISO = cursor.toISOString().slice(0, 10);
+      series.push({ bucketStartISO: dateISO, totalSets: strengthSetsByDate.get(dateISO) ?? 0 });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  } else {
+    const weekBuckets = new Map<string, number>();
+    for (const [dateISO, sets] of strengthSetsByDate) {
+      const weekStart = getWeekStartISO(dateISO);
+      weekBuckets.set(weekStart, (weekBuckets.get(weekStart) ?? 0) + sets);
+    }
+    const cursor = new Date(`${getWeekStartISO(startISO)}T00:00:00`);
+    while (cursor <= end) {
+      const weekStartISO = cursor.toISOString().slice(0, 10);
+      series.push({ bucketStartISO: weekStartISO, totalSets: weekBuckets.get(weekStartISO) ?? 0 });
+      cursor.setDate(cursor.getDate() + 7);
+    }
   }
-  return ordered;
-}
 
-// Primary volume metric = total logged sets per week (not tonnage) --
-// matches the unit workout-programming-rules' own volume-landmark table
-// uses (sets/week), and avoids cross-exercise weight-magnitude skew tonnage
-// would introduce when summed across unrelated lifts. Callers filter out
-// cardio logs before calling this (cardio has no "set").
-export function computeWeeklyVolume(
-  logs: { logged_at: string }[],
-  weeks: number,
-  getWeekStartISO: (dateISO: string) => string,
-  today: string,
-): WeeklyVolumeBucket[] {
-  const buckets = bucketByWeek(
-    logs.map((log) => ({ dateISO: log.logged_at.slice(0, 10), value: 1 })),
-    weeks,
-    getWeekStartISO,
-    today,
-  );
-  return buckets.map((b) => ({ weekStartISO: b.weekStartISO, totalSets: b.total }));
-}
-
-// Companion chart for cardio: total logged minutes per week. Callers filter
-// to logs with a non-null duration_seconds before calling this.
-export function computeCardioMinutes(
-  logs: { logged_at: string; duration_seconds: number }[],
-  weeks: number,
-  getWeekStartISO: (dateISO: string) => string,
-  today: string,
-): CardioMinutesBucket[] {
-  const buckets = bucketByWeek(
-    logs.map((log) => ({
-      dateISO: log.logged_at.slice(0, 10),
-      value: log.duration_seconds / 60,
-    })),
-    weeks,
-    getWeekStartISO,
-    today,
-  );
-  return buckets.map((b) => ({ weekStartISO: b.weekStartISO, totalMinutes: Math.round(b.total) }));
+  return {
+    daysTrained: distinctDays.size,
+    totalSets,
+    totalReps,
+    totalCardioMinutes: Math.round(totalCardioSeconds / 60),
+    series,
+  };
 }
 
 export type PersonalRecord = {

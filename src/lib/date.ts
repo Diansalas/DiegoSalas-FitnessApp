@@ -39,3 +39,38 @@ export function formatShortDate(dateISO: string): string {
   const date = new Date(`${dateISO}T00:00:00`);
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
+
+export type DateRangePreset = 'today' | 'yesterday' | 'week' | 'month';
+
+export type DateRange = { startISO: string; endISO: string };
+
+// Preset ranges for the Progress view's date filter. "week"/"month" are the
+// trailing 7/30 days ending today, not calendar week/month boundaries --
+// simpler and matches what someone asking "how did I do this past week"
+// actually wants.
+export function getDateRangeForPreset(preset: DateRangePreset): DateRange {
+  const todayISO = getTodayISO();
+  if (preset === 'today') {
+    return { startISO: todayISO, endISO: todayISO };
+  }
+  if (preset === 'yesterday') {
+    const yesterday = new Date(`${todayISO}T00:00:00`);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayISO = toISO(yesterday);
+    return { startISO: yesterdayISO, endISO: yesterdayISO };
+  }
+  if (preset === 'week') {
+    const start = new Date(`${todayISO}T00:00:00`);
+    start.setDate(start.getDate() - 6);
+    return { startISO: toISO(start), endISO: todayISO };
+  }
+  const start = new Date(`${todayISO}T00:00:00`);
+  start.setDate(start.getDate() - 29);
+  return { startISO: toISO(start), endISO: todayISO };
+}
+
+export function daysBetween(startISO: string, endISO: string): number {
+  const start = new Date(`${startISO}T00:00:00`);
+  const end = new Date(`${endISO}T00:00:00`);
+  return Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+}

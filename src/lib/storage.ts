@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 
-type BucketName = 'recipe-photos' | 'recipe-videos' | 'fridge-scans';
+type BucketName = 'recipe-photos' | 'recipe-videos' | 'fridge-scans' | 'progress-photos';
 
 // Every private bucket uses the same path convention: <user_id>/<...>, which
 // is exactly what each bucket's storage.objects RLS policy checks against.

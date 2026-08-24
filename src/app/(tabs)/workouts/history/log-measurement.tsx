@@ -15,6 +15,9 @@ export default function LogMeasurement() {
   const [waistCm, setWaistCm] = useState('');
   const [chestCm, setChestCm] = useState('');
   const [hipsCm, setHipsCm] = useState('');
+  const [rightBicepCm, setRightBicepCm] = useState('');
+  const [rightThighCm, setRightThighCm] = useState('');
+  const [backCm, setBackCm] = useState('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -30,6 +33,9 @@ export default function LogMeasurement() {
     if (waistCm) bodyMeasurements.waist_cm = Number(waistCm);
     if (chestCm) bodyMeasurements.chest_cm = Number(chestCm);
     if (hipsCm) bodyMeasurements.hips_cm = Number(hipsCm);
+    if (rightBicepCm) bodyMeasurements.right_bicep_cm = Number(rightBicepCm);
+    if (rightThighCm) bodyMeasurements.right_thigh_cm = Number(rightThighCm);
+    if (backCm) bodyMeasurements.back_cm = Number(backCm);
 
     try {
       await logMeasurement.mutateAsync({
@@ -68,6 +74,24 @@ export default function LogMeasurement() {
           label="Hips (cm, optional)"
           value={hipsCm}
           onChangeText={setHipsCm}
+          keyboardType="decimal-pad"
+        />
+        <TextField
+          label="Right bicep (cm, optional)"
+          value={rightBicepCm}
+          onChangeText={setRightBicepCm}
+          keyboardType="decimal-pad"
+        />
+        <TextField
+          label="Right thigh (cm, optional)"
+          value={rightThighCm}
+          onChangeText={setRightThighCm}
+          keyboardType="decimal-pad"
+        />
+        <TextField
+          label="Back (cm, optional)"
+          value={backCm}
+          onChangeText={setBackCm}
           keyboardType="decimal-pad"
         />
         <TextField label="Notes (optional)" value={notes} onChangeText={setNotes} multiline />

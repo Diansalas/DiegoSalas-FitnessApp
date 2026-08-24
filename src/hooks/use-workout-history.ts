@@ -1,58 +1,36 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useSession } from '@/context/session-context';
-import { getNWeeksAgoISO, getTodayISO, getWeekStartISO } from '@/lib/date';
+import { daysBetween, getWeekStartISO } from '@/lib/date';
 import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase';
 import {
-  computeCardioMinutes,
   computePersonalRecords,
+  computeRangeSummary,
   computeReadyToProgress,
-  computeWeeklyVolume,
 } from '@/lib/workout-progress';
 
-export function useWeeklyVolume(weeks = 8) {
+export function useWorkoutLogsInRange(startISO: string, endISO: string) {
   const { session } = useSession();
   const userId = session?.user.id;
 
   return useQuery({
-    queryKey: queryKeys.weeklyVolume(userId ?? '', weeks),
+    queryKey: queryKeys.workoutLogsRange(userId ?? '', startISO, endISO),
     enabled: !!userId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('exercise_logs')
-        .select('logged_at, reps')
+        .select('logged_at, reps, duration_seconds')
         .eq('user_id', userId!)
-        .gte('logged_at', getNWeeksAgoISO(weeks));
+        .gte('logged_at', `${startISO}T00:00:00`)
+        .lt('logged_at', `${endISO}T23:59:59.999`);
       if (error) throw error;
-      // Cardio logs (reps null) don't count as "sets" -- see useCardioMinutes
-      // for their own chart.
-      const strengthLogs = data.filter((log) => log.reps != null);
-      return computeWeeklyVolume(strengthLogs, weeks, getWeekStartISO, getTodayISO());
-    },
-  });
-}
-
-export function useCardioMinutes(weeks = 8) {
-  const { session } = useSession();
-  const userId = session?.user.id;
-
-  return useQuery({
-    queryKey: queryKeys.cardioMinutes(userId ?? '', weeks),
-    enabled: !!userId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('exercise_logs')
-        .select('logged_at, duration_seconds')
-        .eq('user_id', userId!)
-        .not('duration_seconds', 'is', null)
-        .gte('logged_at', getNWeeksAgoISO(weeks));
-      if (error) throw error;
-      return computeCardioMinutes(
-        data.map((log) => ({ logged_at: log.logged_at, duration_seconds: log.duration_seconds! })),
-        weeks,
+      return computeRangeSummary(
+        data,
+        startISO,
+        endISO,
+        daysBetween(startISO, endISO),
         getWeekStartISO,
-        getTodayISO(),
       );
     },
   });
