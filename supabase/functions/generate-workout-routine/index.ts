@@ -46,23 +46,64 @@ type GenerateRequest = {
 const SPLIT_TYPES: SplitType[] = ['full_body', 'upper_lower', 'push_pull_legs', 'custom'];
 const ADJUSTMENT_TYPES = ['initial', 'progress', 'hold', 'deload', 'reduce'];
 
-// Explicit maximum bounds matter as much as minimums here -- without them
-// the model has produced schema-"valid" but nonsensical prescriptions (e.g.
-// a set count in the thousands) when it doesn't have enough exercise
-// variety to hit the volume landmarks honestly. Bounding every numeric
-// field to a plausible strength-training range makes that class of output
-// structurally impossible, and ajv's schema-validation retry (already built
-// into callAIProvider) re-prompts the model if it still tries.
+// NOTE: deliberately no `maximum` here -- Gemini's structured-output schema
+// rejects it outright with a bare "Request contains an invalid argument"
+// (INVALID_ARGUMENT) error, unlike `minimum`/`minLength`/`minItems`/
+// `maxItems`, which are all already proven working elsewhere in this app's
+// schemas. Absurd values (e.g. a set count in the thousands) are clamped in
+// code after the response comes back instead -- see clampGeneratedDays().
 const EXERCISE_PROPERTIES = {
   exercise_id: { type: 'string' },
   exercise_name: { type: 'string' },
-  exercise_order: { type: 'integer', minimum: 1, maximum: 20 },
-  target_sets: { type: 'integer', minimum: 1, maximum: 6 },
-  target_reps_min: { type: 'integer', minimum: 1, maximum: 30 },
-  target_reps_max: { type: 'integer', minimum: 1, maximum: 30 },
-  target_rest_seconds: { type: 'integer', minimum: 0, maximum: 300 },
+  exercise_order: { type: 'integer', minimum: 1 },
+  target_sets: { type: 'integer', minimum: 1 },
+  target_reps_min: { type: 'integer', minimum: 1 },
+  target_reps_max: { type: 'integer', minimum: 1 },
+  target_rest_seconds: { type: 'integer', minimum: 0 },
   substitution_note: { type: 'string' },
 };
+
+const MAX_SETS = 6;
+const MAX_REPS = 30;
+const MAX_REST_SECONDS = 300;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+type GeneratedExercise = {
+  exercise_id: string;
+  exercise_name: string;
+  exercise_order: number;
+  target_sets: number;
+  target_reps_min: number;
+  target_reps_max: number;
+  target_rest_seconds: number;
+  substitution_note?: string;
+};
+type GeneratedDay = { exercises: GeneratedExercise[] };
+
+// Post-hoc safety net: bounds every numeric field to a plausible
+// strength-training range and fixes an inverted rep range, regardless of
+// what the model actually returned. This is what previously produced an
+// empty exercise list or a set count in the thousands when the AI didn't
+// have enough exercise variety to hit the volume landmarks honestly.
+function clampGeneratedDays(days: GeneratedDay[]): GeneratedDay[] {
+  return days.map((day) => ({
+    exercises: day.exercises.map((exercise, index) => {
+      const repsMin = clamp(exercise.target_reps_min, 1, MAX_REPS);
+      const repsMax = clamp(exercise.target_reps_max, 1, MAX_REPS);
+      return {
+        ...exercise,
+        exercise_order: index + 1,
+        target_sets: clamp(exercise.target_sets, 1, MAX_SETS),
+        target_reps_min: Math.min(repsMin, repsMax),
+        target_reps_max: Math.max(repsMin, repsMax),
+        target_rest_seconds: clamp(exercise.target_rest_seconds, 0, MAX_REST_SECONDS),
+      };
+    }),
+  }));
+}
 
 // Same session-length -> exercise-count heuristic as src/lib/workout-plan.ts
 // (this Deno function can't import client code), used only to bound how
@@ -243,11 +284,17 @@ ${ctx.weight_trend ? `Weight trend: ${ctx.weight_trend.previous_kg}kg -> ${ctx.w
         body.session_length_minutes,
         exerciseIds,
       ),
-    })) as { split_type: SplitType; adjustment_type: string; reasoning: string; days: unknown[] };
+    })) as {
+      split_type: SplitType;
+      adjustment_type: string;
+      reasoning: string;
+      days: GeneratedDay[];
+    };
 
-    return new Response(JSON.stringify({ ok: true, ...result }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ ok: true, ...result, days: clampGeneratedDays(result.days) }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    );
   } catch (error) {
     if (error instanceof AuthError) {
       return new Response(JSON.stringify({ ok: false, error: error.message }), {
