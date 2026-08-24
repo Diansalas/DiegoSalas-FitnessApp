@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+
 import { supabase } from '@/lib/supabase';
 
 type BucketName = 'recipe-photos' | 'recipe-videos' | 'fridge-scans' | 'progress-photos';
@@ -10,10 +12,13 @@ export async function uploadToBucket(
   localUri: string,
   contentType: string,
 ): Promise<string> {
-  const response = await fetch(localUri);
-  const blob = await response.blob();
+  // React Native's fetch().blob() silently produces a zero-byte body when
+  // reading a local file:// URI -- every upload "succeeds" but the stored
+  // object is empty. Read the file's actual bytes via expo-file-system
+  // instead, which is what Supabase's storage upload actually needs.
+  const arrayBuffer = await new File(localUri).arrayBuffer();
 
-  const { error } = await supabase.storage.from(bucket).upload(path, blob, {
+  const { error } = await supabase.storage.from(bucket).upload(path, arrayBuffer, {
     contentType,
     upsert: true,
   });
