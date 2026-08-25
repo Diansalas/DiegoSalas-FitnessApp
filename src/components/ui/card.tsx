@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
-import { Pressable, View, useColorScheme } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 type CardProps = {
   children: ReactNode;
@@ -10,7 +10,6 @@ type CardProps = {
 };
 
 export function Card({ children, onPress, className = '', variant = 'glass' }: CardProps) {
-  const scheme = useColorScheme();
   const Wrapper = onPress ? Pressable : View;
 
   if (variant === 'solid') {
@@ -35,11 +34,7 @@ export function Card({ children, onPress, className = '', variant = 'glass' }: C
         className
       }
     >
-      <BlurView
-        intensity={40}
-        tint={scheme === 'dark' ? 'dark' : 'light'}
-        className="bg-glass-tint p-4 dark:bg-glass-tint-dark"
-      >
+      <BlurView intensity={40} tint="dark" className="bg-glass-tint p-4 dark:bg-glass-tint-dark">
         {children}
       </BlurView>
     </Wrapper>

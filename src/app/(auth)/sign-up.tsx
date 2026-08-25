@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { HeroBackground } from '@/components/ui/hero-image';
 import { TextField } from '@/components/ui/text-field';
-import { heroImages } from '@/lib/images';
+import { useHeroImageSource } from '@/hooks/use-app-images';
 import { supabase } from '@/lib/supabase';
 
 export default function SignUp() {
+  const heroSource = useHeroImageSource('auth');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -40,7 +41,7 @@ export default function SignUp() {
   }
 
   return (
-    <HeroBackground source={heroImages.auth}>
+    <HeroBackground source={heroSource}>
       <View className="flex-1 justify-end gap-6 pb-6">
         <View className="gap-1">
           <Text className="text-3xl font-extrabold text-white">Create your account</Text>

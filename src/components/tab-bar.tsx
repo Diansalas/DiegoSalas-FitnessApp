@@ -55,7 +55,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
       <View className="overflow-hidden rounded-full border border-glass-border dark:border-glass-border-dark">
         <BlurView
           intensity={50}
-          tint={scheme === 'dark' ? 'dark' : 'light'}
+          tint="dark"
           className="flex-row justify-around bg-glass-tint px-2 py-3 dark:bg-glass-tint-dark"
         >
           {state.routes.map((route, index) => {

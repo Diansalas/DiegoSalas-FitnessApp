@@ -2,7 +2,8 @@ import { File } from 'expo-file-system';
 
 import { supabase } from '@/lib/supabase';
 
-type BucketName = 'recipe-photos' | 'recipe-videos' | 'fridge-scans' | 'progress-photos';
+type BucketName =
+  'recipe-photos' | 'recipe-videos' | 'fridge-scans' | 'progress-photos' | 'app-images';
 
 // Every private bucket uses the same path convention: <user_id>/<...>, which
 // is exactly what each bucket's storage.objects RLS policy checks against.
@@ -40,6 +41,10 @@ export async function getSignedUrl(
     throw error ?? new Error('Failed to create signed URL');
   }
   return data.signedUrl;
+}
+
+export function getPublicUrl(bucket: BucketName, path: string): string {
+  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
 export async function deleteFromBucket(bucket: BucketName, paths: string[]): Promise<void> {

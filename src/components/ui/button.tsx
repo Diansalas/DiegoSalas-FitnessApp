@@ -75,7 +75,7 @@ export function Button({
       >
         <BlurView
           intensity={40}
-          tint={scheme === 'dark' ? 'dark' : 'light'}
+          tint="dark"
           className="items-center justify-center rounded-full border border-glass-border px-4 py-3 dark:border-glass-border-dark"
         >
           {content}

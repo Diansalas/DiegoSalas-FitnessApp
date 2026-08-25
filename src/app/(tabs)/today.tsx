@@ -1,20 +1,23 @@
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { HeroBanner } from '@/components/ui/hero-image';
 import { Screen } from '@/components/ui/screen';
 import { Widget } from '@/components/ui/widget';
+import { MealRow } from '@/components/meal-row';
+import { useHeroImageSource } from '@/hooks/use-app-images';
 import { useTodayMealPlan } from '@/hooks/use-today-meal-plan';
 import { useActiveWorkoutPlan } from '@/hooks/use-workout-plan';
 import { useTodaysWorkoutSession } from '@/hooks/use-workout-session';
 import { getISODayOfWeek } from '@/lib/date';
-import { heroImages } from '@/lib/images';
+import { widgetImages } from '@/lib/images';
 import { widgetAccents } from '@/lib/theme-colors';
 
 export default function Today() {
   const router = useRouter();
+  const heroSource = useHeroImageSource('today');
   const mealPlan = useTodayMealPlan();
   const activePlan = useActiveWorkoutPlan();
   const todaysSession = useTodaysWorkoutSession();
@@ -48,7 +51,7 @@ export default function Today() {
   return (
     <Screen>
       <ScrollView contentContainerClassName="gap-5 pb-8" showsVerticalScrollIndicator={false}>
-        <HeroBanner source={heroImages.today} title="Today" subtitle={todayLabel} />
+        <HeroBanner source={heroSource} title="Today" subtitle={todayLabel} />
 
         {loading ? (
           <ActivityIndicator />
@@ -79,20 +82,16 @@ export default function Today() {
                   accentColor={workoutAccent}
                   label="Workout"
                   value={workoutStatus}
+                  backgroundImage={widgetImages.workoutDuo}
                   onPress={() => router.push('/(tabs)/workouts')}
                 />
               </View>
             </View>
 
             {mealPlan.data?.entries && mealPlan.data.entries.length > 0 ? (
-              <View className="gap-1 px-1">
+              <View className="gap-2">
                 {mealPlan.data.entries.map((entry) => (
-                  <Text
-                    key={entry.id}
-                    className="text-sm text-text-muted dark:text-text-muted-dark"
-                  >
-                    {entry.meal_slot.label} · {entry.recipe?.title ?? 'Recipe'}
-                  </Text>
+                  <MealRow key={entry.id} entry={entry} />
                 ))}
               </View>
             ) : null}

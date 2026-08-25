@@ -7,13 +7,17 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { HeroBanner } from '@/components/ui/hero-image';
 import { Screen } from '@/components/ui/screen';
+import { IconBadge, Widget } from '@/components/ui/widget';
 import { getISODayOfWeek } from '@/lib/date';
+import { useHeroImageSource } from '@/hooks/use-app-images';
 import { useActiveWorkoutPlan } from '@/hooks/use-workout-plan';
 import { useStartWorkoutSession, useTodaysWorkoutSession } from '@/hooks/use-workout-session';
-import { heroImages } from '@/lib/images';
+import { widgetImages } from '@/lib/images';
+import { widgetAccents } from '@/lib/theme-colors';
 
 export default function WorkoutsHub() {
   const router = useRouter();
+  const heroSource = useHeroImageSource('workouts');
   const activePlan = useActiveWorkoutPlan();
   const todaysSession = useTodaysWorkoutSession();
   const startSession = useStartWorkoutSession();
@@ -33,7 +37,7 @@ export default function WorkoutsHub() {
   return (
     <Screen>
       <ScrollView contentContainerClassName="gap-4" showsVerticalScrollIndicator={false}>
-        <HeroBanner source={heroImages.workouts} title="Workouts" subtitle="Train with intent" />
+        <HeroBanner source={heroSource} title="Workouts" subtitle="Train with intent" />
 
         {loading ? (
           <ActivityIndicator />
@@ -103,24 +107,31 @@ export default function WorkoutsHub() {
               </Card>
             )}
 
-            <Card onPress={() => router.push('/(tabs)/workouts/plan')}>
-              <Text className="text-sm font-medium text-text-muted dark:text-text-muted-dark">
-                My Plan
-              </Text>
-              <Text className="mt-1 text-base text-text dark:text-text-dark">
-                {activePlan.data.name} · {activePlan.data.days_per_week} days/week
-              </Text>
-            </Card>
+            <Widget
+              icon="calendar"
+              accentColor={widgetAccents.orange}
+              label={activePlan.data.name}
+              value={String(activePlan.data.days_per_week)}
+              unit="days/week"
+              backgroundImage={widgetImages.workoutDuo}
+              onPress={() => router.push('/(tabs)/workouts/plan')}
+            />
           </>
         )}
 
         <Card onPress={() => router.push('/(tabs)/workouts/library')}>
-          <Text className="text-base font-semibold text-text dark:text-text-dark">
-            Exercise Library
-          </Text>
+          <View className="flex-row items-center gap-3">
+            <IconBadge icon="library" color={widgetAccents.purple} />
+            <Text className="text-base font-semibold text-text dark:text-text-dark">
+              Exercise Library
+            </Text>
+          </View>
         </Card>
         <Card onPress={() => router.push('/(tabs)/workouts/history')}>
-          <Text className="text-base font-semibold text-text dark:text-text-dark">Progress</Text>
+          <View className="flex-row items-center gap-3">
+            <IconBadge icon="trending-up" color={widgetAccents.cyan} />
+            <Text className="text-base font-semibold text-text dark:text-text-dark">Progress</Text>
+          </View>
         </Card>
       </ScrollView>
     </Screen>

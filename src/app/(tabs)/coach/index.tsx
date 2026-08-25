@@ -7,16 +7,17 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { HeroBanner } from '@/components/ui/hero-image';
 import { Screen } from '@/components/ui/screen';
+import { useHeroImageSource } from '@/hooks/use-app-images';
 import { useAICoachCheckins, useAICoachProfile } from '@/hooks/use-ai-coach';
 import { useActiveWorkoutPlan } from '@/hooks/use-workout-plan';
 import { EXPERIENCE_LEVELS, PRIMARY_GOALS } from '@/lib/ai-coach';
 import { daysBetween, getTodayISO } from '@/lib/date';
-import { heroImages } from '@/lib/images';
 
 const CHECKIN_DUE_DAYS = 28;
 
 export default function CoachIndex() {
   const router = useRouter();
+  const heroSource = useHeroImageSource('coach');
   const profile = useAICoachProfile();
   const checkins = useAICoachCheckins();
   const activePlan = useActiveWorkoutPlan();
@@ -52,7 +53,7 @@ export default function CoachIndex() {
       <Screen>
         <View className="gap-4">
           <HeroBanner
-            source={heroImages.coach}
+            source={heroSource}
             title="Your coach"
             subtitle="Programming built around you"
           />
@@ -81,7 +82,7 @@ export default function CoachIndex() {
     <Screen>
       <ScrollView contentContainerClassName="gap-4 pb-8" showsVerticalScrollIndicator={false}>
         <HeroBanner
-          source={heroImages.coach}
+          source={heroSource}
           title="Your coach"
           subtitle="Programming built around you"
         />

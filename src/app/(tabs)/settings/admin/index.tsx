@@ -37,6 +37,13 @@ const GROUPS = [
     icon: 'people' as const,
     accentColor: widgetAccents.blue,
   },
+  {
+    title: 'Appearance',
+    description: 'Replace the background photo shown on each tab.',
+    href: '/(tabs)/settings/admin/appearance' as const,
+    icon: 'image' as const,
+    accentColor: widgetAccents.pink,
+  },
 ];
 
 export default function AdminIndex() {

@@ -2,20 +2,21 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { HeroBanner } from '@/components/ui/hero-image';
 import { Screen } from '@/components/ui/screen';
 import { Widget } from '@/components/ui/widget';
+import { MealRow } from '@/components/meal-row';
+import { useHeroImageSource } from '@/hooks/use-app-images';
 import { useMealSlots } from '@/hooks/use-meal-slots';
 import { useProfile } from '@/hooks/use-profile';
 import { useTodayMealPlan } from '@/hooks/use-today-meal-plan';
-import { heroImages } from '@/lib/images';
 import { widgetAccents } from '@/lib/theme-colors';
 
 export default function MealsHub() {
   const router = useRouter();
+  const heroSource = useHeroImageSource('meals');
   const profile = useProfile();
   const mealSlots = useMealSlots();
   const todayPlan = useTodayMealPlan();
@@ -26,7 +27,7 @@ export default function MealsHub() {
   return (
     <Screen>
       <ScrollView contentContainerClassName="gap-4" showsVerticalScrollIndicator={false}>
-        <HeroBanner source={heroImages.meals} title="Meals" subtitle="Fuel your goals" />
+        <HeroBanner source={heroSource} title="Meals" subtitle="Fuel your goals" />
 
         {loading ? (
           <ActivityIndicator />
@@ -67,19 +68,13 @@ export default function MealsHub() {
               <View className="gap-2">
                 <Text className="text-lg font-semibold text-text dark:text-text-dark">Today</Text>
                 {todayPlan.data.entries.map((entry) => (
-                  <Card
+                  <MealRow
                     key={entry.id}
+                    entry={entry}
                     onPress={() =>
                       entry.recipe ? router.push(`/(tabs)/meals/${entry.recipe.id}`) : undefined
                     }
-                  >
-                    <Text className="text-sm font-medium text-text-muted dark:text-text-muted-dark">
-                      {entry.meal_slot.label}
-                    </Text>
-                    <Text className="mt-1 text-base font-semibold text-text dark:text-text-dark">
-                      {entry.recipe?.title ?? 'Not assigned yet'}
-                    </Text>
-                  </Card>
+                  />
                 ))}
               </View>
             ) : null}
