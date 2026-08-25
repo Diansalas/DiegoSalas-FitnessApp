@@ -20,6 +20,24 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// Fires a few seconds from now, independent of any DAILY/WEEKLY schedule --
+// lets the user confirm the whole permission -> channel -> delivery
+// pipeline actually works on their device right now, rather than waiting
+// for a real meal time or the right day of the week to find out.
+export async function sendTestNotification(): Promise<void> {
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'Test notification',
+      body: 'If you see this, reminders work on your device.',
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 3,
+      channelId: CHANNEL_ID,
+    },
+  });
+}
+
 export async function requestNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'android') {
     // Android 13+ requires the channel to exist before requesting permission.
@@ -73,36 +91,47 @@ export async function syncScheduledNotifications(input: SyncNotificationsInput):
       ),
   );
 
+  // Each category is scheduled independently -- a bad value in one (e.g. a
+  // malformed time) shouldn't silently prevent the other from being
+  // (re)scheduled.
   if (input.mealRemindersEnabled) {
-    for (const slot of input.mealSlots) {
-      const { hour, minute } = parseHourMinute(slot.slot_time);
-      await Notifications.scheduleNotificationAsync({
-        identifier: `${MEAL_REMINDER_PREFIX}${slot.id}`,
-        content: { title: slot.label, body: `Time for ${slot.label.toLowerCase()}.` },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DAILY,
-          hour,
-          minute,
-          channelId: CHANNEL_ID,
-        },
-      });
+    try {
+      for (const slot of input.mealSlots) {
+        const { hour, minute } = parseHourMinute(slot.slot_time);
+        await Notifications.scheduleNotificationAsync({
+          identifier: `${MEAL_REMINDER_PREFIX}${slot.id}`,
+          content: { title: slot.label, body: `Time for ${slot.label.toLowerCase()}.` },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DAILY,
+            hour,
+            minute,
+            channelId: CHANNEL_ID,
+          },
+        });
+      }
+    } catch (error) {
+      console.warn('[notifications] failed to schedule meal reminders', error);
     }
   }
 
   if (input.workoutRemindersEnabled) {
-    const { hour, minute } = parseHourMinute(input.workoutReminderTime);
-    for (const isoDay of input.activePlanDayNumbers) {
-      await Notifications.scheduleNotificationAsync({
-        identifier: `${WORKOUT_REMINDER_PREFIX}${isoDay}`,
-        content: { title: 'Workout day', body: "It's a scheduled training day -- let's go." },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
-          weekday: toExpoWeekday(isoDay),
-          hour,
-          minute,
-          channelId: CHANNEL_ID,
-        },
-      });
+    try {
+      const { hour, minute } = parseHourMinute(input.workoutReminderTime);
+      for (const isoDay of input.activePlanDayNumbers) {
+        await Notifications.scheduleNotificationAsync({
+          identifier: `${WORKOUT_REMINDER_PREFIX}${isoDay}`,
+          content: { title: 'Workout day', body: "It's a scheduled training day -- let's go." },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+            weekday: toExpoWeekday(isoDay),
+            hour,
+            minute,
+            channelId: CHANNEL_ID,
+          },
+        });
+      }
+    } catch (error) {
+      console.warn('[notifications] failed to schedule workout reminders', error);
     }
   }
 }

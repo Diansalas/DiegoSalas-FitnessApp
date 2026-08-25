@@ -9,8 +9,23 @@ import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { useSession } from '@/context/session-context';
 import { useProfile, useUpdateProfile } from '@/hooks/use-profile';
-import { requestNotificationPermission } from '@/lib/notifications';
+import { requestNotificationPermission, sendTestNotification } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
+
+// Accepts "6:00", "06:00", "18:5", etc. -- anything with an hour 0-23 and a
+// minute 0-59 -- rather than forcing an exact "HH:MM" digit count.
+function parseFlexibleTime(text: string): { hour: number; minute: number } | null {
+  const match = /^(\d{1,2}):(\d{1,2})$/.exec(text.trim());
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  return { hour, minute };
+}
+
+function formatHourMinute(hour: number, minute: number): string {
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
 
 export default function Settings() {
   const router = useRouter();
@@ -20,7 +35,9 @@ export default function Settings() {
 
   const [workoutReminderTime, setWorkoutReminderTime] = useState('18:00');
   const [timeError, setTimeError] = useState<string | null>(null);
+  const [timeSaved, setTimeSaved] = useState(false);
   const [permissionError, setPermissionError] = useState<string | null>(null);
+  const [testSent, setTestSent] = useState(false);
 
   useEffect(() => {
     if (profile.data?.workout_reminder_time) {
@@ -33,23 +50,48 @@ export default function Settings() {
     value: boolean,
   ) {
     setPermissionError(null);
-    if (value) {
-      const granted = await requestNotificationPermission();
-      if (!granted) {
-        setPermissionError('Notifications are disabled for this app in your device settings.');
-        return;
+    try {
+      if (value) {
+        const granted = await requestNotificationPermission();
+        if (!granted) {
+          setPermissionError('Notifications are disabled for this app in your device settings.');
+          return;
+        }
       }
+      await updateProfile.mutateAsync({ [key]: value });
+    } catch {
+      setPermissionError("Couldn't save. Please try again.");
     }
-    await updateProfile.mutateAsync({ [key]: value });
   }
 
   async function handleSaveReminderTime() {
     setTimeError(null);
-    if (!/^\d{2}:\d{2}$/.test(workoutReminderTime)) {
+    setTimeSaved(false);
+    const parsed = parseFlexibleTime(workoutReminderTime);
+    if (!parsed) {
       setTimeError('Enter a time as HH:MM, e.g. 18:00.');
       return;
     }
-    await updateProfile.mutateAsync({ workout_reminder_time: `${workoutReminderTime}:00` });
+    const normalized = formatHourMinute(parsed.hour, parsed.minute);
+    try {
+      await updateProfile.mutateAsync({ workout_reminder_time: `${normalized}:00` });
+      setWorkoutReminderTime(normalized);
+      setTimeSaved(true);
+    } catch {
+      setTimeError("Couldn't save. Please try again.");
+    }
+  }
+
+  async function handleSendTestNotification() {
+    setPermissionError(null);
+    setTestSent(false);
+    const granted = await requestNotificationPermission();
+    if (!granted) {
+      setPermissionError('Notifications are disabled for this app in your device settings.');
+      return;
+    }
+    await sendTestNotification();
+    setTestSent(true);
   }
 
   return (
@@ -115,18 +157,44 @@ export default function Settings() {
                   <TextField
                     label="Workout reminder time (HH:MM)"
                     value={workoutReminderTime}
-                    onChangeText={setWorkoutReminderTime}
+                    onChangeText={(text) => {
+                      setWorkoutReminderTime(text);
+                      setTimeSaved(false);
+                    }}
                     placeholder="18:00"
+                    keyboardType="numbers-and-punctuation"
                   />
                 </View>
-                <Button label="Save" variant="secondary" onPress={handleSaveReminderTime} />
+                <Button
+                  label="Save"
+                  variant="secondary"
+                  onPress={handleSaveReminderTime}
+                  loading={updateProfile.isPending}
+                />
               </View>
               {timeError ? (
                 <Text className="text-sm text-danger dark:text-danger-dark">{timeError}</Text>
+              ) : timeSaved ? (
+                <Text className="text-sm text-success dark:text-success-dark">Saved.</Text>
               ) : null}
               {permissionError ? (
                 <Text className="text-sm text-danger dark:text-danger-dark">{permissionError}</Text>
               ) : null}
+
+              <Button
+                label="Send a test notification"
+                variant="secondary"
+                onPress={handleSendTestNotification}
+              />
+              {testSent ? (
+                <Text className="text-sm text-success dark:text-success-dark">
+                  Sent -- it should appear in a few seconds.
+                </Text>
+              ) : null}
+              <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+                Workout reminders only fire on your active plan&apos;s scheduled training days --
+                use this to check delivery works right now, independent of which day it is.
+              </Text>
             </View>
           </>
         )}
