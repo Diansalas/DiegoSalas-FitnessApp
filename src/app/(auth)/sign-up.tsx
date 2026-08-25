@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Screen } from '@/components/ui/screen';
+import { Card } from '@/components/ui/card';
+import { HeroBackground } from '@/components/ui/hero-image';
 import { TextField } from '@/components/ui/text-field';
+import { heroImages } from '@/lib/images';
 import { supabase } from '@/lib/supabase';
 
 export default function SignUp() {
@@ -38,18 +40,14 @@ export default function SignUp() {
   }
 
   return (
-    <Screen>
-      <View className="flex-1 justify-center gap-6">
+    <HeroBackground source={heroImages.auth}>
+      <View className="flex-1 justify-end gap-6 pb-6">
         <View className="gap-1">
-          <Text className="text-2xl font-bold text-text dark:text-text-dark">
-            Create your account
-          </Text>
-          <Text className="text-base text-text-muted dark:text-text-muted-dark">
-            Get started with your fitness plan.
-          </Text>
+          <Text className="text-3xl font-extrabold text-white">Create your account</Text>
+          <Text className="text-base text-white/70">Get started with your fitness plan.</Text>
         </View>
 
-        <View className="gap-4">
+        <Card variant="glass" className="gap-4">
           <TextField
             label="Email"
             value={email}
@@ -61,15 +59,12 @@ export default function SignUp() {
             <Text className="text-sm text-danger dark:text-danger-dark">{formError}</Text>
           ) : null}
           <Button label="Sign up" onPress={handleSubmit} loading={submitting} />
-        </View>
+        </Card>
 
-        <Link
-          href="/(auth)/sign-in"
-          className="text-center text-sm text-primary dark:text-primary-dark"
-        >
+        <Link href="/(auth)/sign-in" className="text-center text-sm text-white/80">
           Already have an account? Log in
         </Link>
       </View>
-    </Screen>
+    </HeroBackground>
   );
 }

@@ -1,6 +1,18 @@
 // Mirrors tailwind.config.js's color tokens as literal values, for the
 // handful of native APIs (LinearGradient colors, BlurView tint, shadowColor)
 // that can't consume a Tailwind className and need the actual value.
+// Distinct per-metric accent colors for Widget cards, echoing the
+// colorful-widget-grid reference (blue heart rate, orange sleep bars, red
+// blood cells, etc.) -- picked to read clearly in both light and dark mode.
+export const widgetAccents = {
+  blue: '#3b82f6',
+  orange: '#f59e0b',
+  purple: '#a855f7',
+  green: '#22c55e',
+  pink: '#ec4899',
+  cyan: '#06b6d4',
+};
+
 export const themeColors = {
   light: {
     background: '#f3f4fa',

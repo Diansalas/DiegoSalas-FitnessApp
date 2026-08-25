@@ -7,11 +7,13 @@ import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
+import { IconBadge } from '@/components/ui/widget';
 import { useSession } from '@/context/session-context';
 import { usePendingInvitesReceived, useRespondToInvite } from '@/hooks/use-coach-clients';
 import { useProfile, useUpdateProfile } from '@/hooks/use-profile';
 import { requestNotificationPermission, sendTestNotification } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
+import { widgetAccents } from '@/lib/theme-colors';
 
 // Accepts "6:00", "06:00", "18:5", etc. -- anything with an hour 0-23 and a
 // minute 0-59 -- rather than forcing an exact "HH:MM" digit count.
@@ -125,23 +127,33 @@ export default function Settings() {
           <>
             {profile.data?.role === 'admin' ? (
               <Card onPress={() => router.push('/(tabs)/settings/admin')}>
-                <Text className="text-base font-semibold text-text dark:text-text-dark">
-                  Back Office
-                </Text>
-                <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-                  Edit meal generation, nutrition formula, and AI coach settings.
-                </Text>
+                <View className="flex-row items-center gap-3">
+                  <IconBadge icon="construct" color={widgetAccents.purple} />
+                  <View className="flex-1">
+                    <Text className="text-base font-semibold text-text dark:text-text-dark">
+                      Back Office
+                    </Text>
+                    <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+                      Edit meal generation, nutrition formula, and AI coach settings.
+                    </Text>
+                  </View>
+                </View>
               </Card>
             ) : null}
 
             {profile.data?.role === 'coach' ? (
               <Card onPress={() => router.push('/(tabs)/settings/clients')}>
-                <Text className="text-base font-semibold text-text dark:text-text-dark">
-                  My Clients
-                </Text>
-                <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-                  Invite clients and assign them workout and meal plans.
-                </Text>
+                <View className="flex-row items-center gap-3">
+                  <IconBadge icon="people" color={widgetAccents.blue} />
+                  <View className="flex-1">
+                    <Text className="text-base font-semibold text-text dark:text-text-dark">
+                      My Clients
+                    </Text>
+                    <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+                      Invite clients and assign them workout and meal plans.
+                    </Text>
+                  </View>
+                </View>
               </Card>
             ) : null}
 

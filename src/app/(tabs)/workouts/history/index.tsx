@@ -10,9 +10,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { LineChart } from '@/components/ui/line-chart';
 import { Screen } from '@/components/ui/screen';
+import { Widget } from '@/components/ui/widget';
 import { useMeasurements } from '@/hooks/use-measurements';
 import { usePersonalRecords, useWorkoutLogsInRange } from '@/hooks/use-workout-history';
 import { formatShortDate, getDateRangeForPreset, type DateRangePreset } from '@/lib/date';
+import { widgetAccents } from '@/lib/theme-colors';
 
 const PRESET_OPTIONS: { value: DateRangePreset; label: string }[] = [
   { value: 'today', label: 'Today' },
@@ -123,58 +125,54 @@ export default function WorkoutHistory() {
           />
         ) : (
           <>
-            <View className="flex-row flex-wrap gap-4">
-              <View>
-                <Text className="text-2xl font-bold text-text dark:text-text-dark">
-                  {rangeSummary.data?.daysTrained ?? 0}
-                </Text>
-                <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-                  Days trained
-                </Text>
+            <View className="flex-row flex-wrap gap-3">
+              <View className="min-w-[47%] flex-1">
+                <Widget
+                  icon="calendar"
+                  accentColor={widgetAccents.blue}
+                  label="Days trained"
+                  value={String(rangeSummary.data?.daysTrained ?? 0)}
+                />
               </View>
-              <View>
-                <Text className="text-2xl font-bold text-text dark:text-text-dark">
-                  {rangeSummary.data?.totalSets ?? 0}
-                </Text>
-                <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-                  Sets logged
-                </Text>
-              </View>
-              <View>
-                <Text className="text-2xl font-bold text-text dark:text-text-dark">
-                  {rangeSummary.data?.totalReps ?? 0}
-                </Text>
-                <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-                  Reps logged
-                </Text>
+              <View className="min-w-[47%] flex-1">
+                <Widget
+                  icon="repeat"
+                  accentColor={widgetAccents.purple}
+                  label="Reps logged"
+                  value={String(rangeSummary.data?.totalReps ?? 0)}
+                />
               </View>
               {rangeSummary.data && rangeSummary.data.totalCardioMinutes > 0 ? (
-                <View>
-                  <Text className="text-2xl font-bold text-text dark:text-text-dark">
-                    {rangeSummary.data.totalCardioMinutes}
-                  </Text>
-                  <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-                    Cardio minutes
-                  </Text>
+                <View className="min-w-[47%] flex-1">
+                  <Widget
+                    icon="walk"
+                    accentColor={widgetAccents.green}
+                    label="Cardio minutes"
+                    value={String(rangeSummary.data.totalCardioMinutes)}
+                  />
                 </View>
               ) : null}
             </View>
 
-            <View className="gap-2">
-              <Text className="text-lg font-semibold text-text dark:text-text-dark">
-                Sets logged
-              </Text>
+            <Widget
+              icon="bar-chart"
+              accentColor={widgetAccents.orange}
+              label="Sets logged"
+              value={String(rangeSummary.data?.totalSets ?? 0)}
+            >
               {rangeSummary.data && rangeSummary.data.totalSets > 0 ? (
-                <BarChart
-                  data={rangeSummary.data.series.map((b) => ({
-                    label: formatShortDate(b.bucketStartISO),
-                    value: b.totalSets,
-                  }))}
-                />
+                <View className="mt-2">
+                  <BarChart
+                    data={rangeSummary.data.series.map((b) => ({
+                      label: formatShortDate(b.bucketStartISO),
+                      value: b.totalSets,
+                    }))}
+                  />
+                </View>
               ) : (
                 <EmptyState title="No sets logged in this range" />
               )}
-            </View>
+            </Widget>
 
             <View className="gap-2">
               <Text className="text-lg font-semibold text-text dark:text-text-dark">
@@ -202,9 +200,6 @@ export default function WorkoutHistory() {
             </View>
 
             <View className="gap-2">
-              <Text className="text-lg font-semibold text-text dark:text-text-dark">
-                {selectedMetric.chartTitle}
-              </Text>
               <View className="flex-row flex-wrap gap-2">
                 {MEASUREMENT_METRICS.map((metric) => (
                   <Chip
@@ -215,16 +210,29 @@ export default function WorkoutHistory() {
                   />
                 ))}
               </View>
-              {metricPoints.length > 0 ? (
-                <LineChart
-                  data={metricPoints.map((p) => ({
-                    label: formatShortDate(p.measuredAt.slice(0, 10)),
-                    value: p.value,
-                  }))}
-                />
-              ) : (
-                <EmptyState title="No measurements logged in this range" />
-              )}
+              <Widget
+                icon="trending-up"
+                accentColor={widgetAccents.pink}
+                label={selectedMetric.chartTitle}
+                value={
+                  metricPoints.length > 0
+                    ? String(metricPoints[metricPoints.length - 1].value)
+                    : '--'
+                }
+              >
+                {metricPoints.length > 0 ? (
+                  <View className="mt-2">
+                    <LineChart
+                      data={metricPoints.map((p) => ({
+                        label: formatShortDate(p.measuredAt.slice(0, 10)),
+                        value: p.value,
+                      }))}
+                    />
+                  </View>
+                ) : (
+                  <EmptyState title="No measurements logged in this range" />
+                )}
+              </Widget>
               <Button
                 label="Log a measurement"
                 variant="secondary"

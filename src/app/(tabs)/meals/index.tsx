@@ -5,10 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { HeroBanner } from '@/components/ui/hero-image';
 import { Screen } from '@/components/ui/screen';
+import { Widget } from '@/components/ui/widget';
 import { useMealSlots } from '@/hooks/use-meal-slots';
 import { useProfile } from '@/hooks/use-profile';
 import { useTodayMealPlan } from '@/hooks/use-today-meal-plan';
+import { heroImages } from '@/lib/images';
+import { widgetAccents } from '@/lib/theme-colors';
 
 export default function MealsHub() {
   const router = useRouter();
@@ -22,7 +26,7 @@ export default function MealsHub() {
   return (
     <Screen>
       <ScrollView contentContainerClassName="gap-4" showsVerticalScrollIndicator={false}>
-        <Text className="text-2xl font-bold text-text dark:text-text-dark">Meals</Text>
+        <HeroBanner source={heroImages.meals} title="Meals" subtitle="Fuel your goals" />
 
         {loading ? (
           <ActivityIndicator />
@@ -36,32 +40,28 @@ export default function MealsHub() {
           />
         ) : (
           <>
-            <Card onPress={() => router.push('/(tabs)/meals/targets')}>
-              <Text className="text-sm font-medium text-text-muted dark:text-text-muted-dark">
-                Daily target
-              </Text>
-              {profile.data?.calorie_target ? (
-                <Text className="mt-1 text-xl font-bold text-text dark:text-text-dark">
-                  {profile.data.calorie_target} kcal · {profile.data.protein_g_target ?? 0}p /{' '}
-                  {profile.data.carb_g_target ?? 0}c / {profile.data.fat_g_target ?? 0}f
-                </Text>
-              ) : (
-                <Text className="mt-1 text-base text-text-muted dark:text-text-muted-dark">
-                  Not set yet — tap to calculate your target
-                </Text>
-              )}
-            </Card>
-
-            <Card onPress={() => router.push('/(tabs)/meals/slots')}>
-              <Text className="text-sm font-medium text-text-muted dark:text-text-muted-dark">
-                Meal times
-              </Text>
-              <Text className="mt-1 text-base text-text dark:text-text-dark">
-                {mealSlots.data && mealSlots.data.length > 0
-                  ? `${mealSlots.data.length} meal${mealSlots.data.length === 1 ? '' : 's'} a day`
-                  : 'Not set yet — tap to add your meal times'}
-              </Text>
-            </Card>
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <Widget
+                  icon="flame"
+                  accentColor={widgetAccents.orange}
+                  label="Daily target"
+                  value={profile.data?.calorie_target ? String(profile.data.calorie_target) : '--'}
+                  unit={profile.data?.calorie_target ? 'kcal' : undefined}
+                  onPress={() => router.push('/(tabs)/meals/targets')}
+                />
+              </View>
+              <View className="flex-1">
+                <Widget
+                  icon="time"
+                  accentColor={widgetAccents.cyan}
+                  label="Meal times"
+                  value={mealSlots.data?.length ? String(mealSlots.data.length) : '--'}
+                  unit={mealSlots.data?.length ? 'a day' : undefined}
+                  onPress={() => router.push('/(tabs)/meals/slots')}
+                />
+              </View>
+            </View>
 
             {todayPlan.data && todayPlan.data.entries.length > 0 ? (
               <View className="gap-2">

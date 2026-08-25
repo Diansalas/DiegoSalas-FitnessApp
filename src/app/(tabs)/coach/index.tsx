@@ -5,11 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { HeroBanner } from '@/components/ui/hero-image';
 import { Screen } from '@/components/ui/screen';
 import { useAICoachCheckins, useAICoachProfile } from '@/hooks/use-ai-coach';
 import { useActiveWorkoutPlan } from '@/hooks/use-workout-plan';
 import { EXPERIENCE_LEVELS, PRIMARY_GOALS } from '@/lib/ai-coach';
 import { daysBetween, getTodayISO } from '@/lib/date';
+import { heroImages } from '@/lib/images';
 
 const CHECKIN_DUE_DAYS = 28;
 
@@ -48,11 +50,16 @@ export default function CoachIndex() {
   if (!profile.data) {
     return (
       <Screen>
-        <EmptyState
-          title="Set up your AI coach"
-          message="Answer a few questions and get a routine tailored to your days, experience, and goals."
-        />
-        <View className="mt-4">
+        <View className="gap-4">
+          <HeroBanner
+            source={heroImages.coach}
+            title="Your coach"
+            subtitle="Programming built around you"
+          />
+          <EmptyState
+            title="Set up your AI coach"
+            message="Answer a few questions and get a routine tailored to your days, experience, and goals."
+          />
           <Button label="Get started" onPress={() => router.push('/(tabs)/coach/onboarding')} />
         </View>
       </Screen>
@@ -73,7 +80,11 @@ export default function CoachIndex() {
   return (
     <Screen>
       <ScrollView contentContainerClassName="gap-4 pb-8" showsVerticalScrollIndicator={false}>
-        <Text className="text-2xl font-bold text-text dark:text-text-dark">Your coach</Text>
+        <HeroBanner
+          source={heroImages.coach}
+          title="Your coach"
+          subtitle="Programming built around you"
+        />
 
         <Card>
           <View className="gap-1">

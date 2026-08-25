@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { HeroBanner } from '@/components/ui/hero-image';
 import { Screen } from '@/components/ui/screen';
 import { getISODayOfWeek } from '@/lib/date';
 import { useActiveWorkoutPlan } from '@/hooks/use-workout-plan';
 import { useStartWorkoutSession, useTodaysWorkoutSession } from '@/hooks/use-workout-session';
+import { heroImages } from '@/lib/images';
 
 export default function WorkoutsHub() {
   const router = useRouter();
@@ -31,7 +33,7 @@ export default function WorkoutsHub() {
   return (
     <Screen>
       <ScrollView contentContainerClassName="gap-4" showsVerticalScrollIndicator={false}>
-        <Text className="text-2xl font-bold text-text dark:text-text-dark">Workouts</Text>
+        <HeroBanner source={heroImages.workouts} title="Workouts" subtitle="Train with intent" />
 
         {loading ? (
           <ActivityIndicator />
