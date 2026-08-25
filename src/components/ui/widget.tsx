@@ -45,7 +45,9 @@ type WidgetProps = {
   icon: keyof typeof Ionicons.glyphMap;
   accentColor: string;
   label: string;
-  value: string;
+  // Omit (or pass '') for a nav-only widget with no stat to headline --
+  // the label renders large instead, matching a plain "go here" tile.
+  value?: string;
   unit?: string;
   trend?: string;
   backgroundImage?: ImageSourcePropType;
@@ -79,6 +81,7 @@ export function Widget({
     elevation: 5,
   };
   const Wrapper = onPress ? Pressable : View;
+  const hasValue = !!value;
 
   if (backgroundImage) {
     return (
@@ -96,13 +99,19 @@ export function Widget({
           <View className="gap-3 p-4">
             <IconBadge icon={icon} color="#ffffff" />
             <View>
-              <Text className="text-4xl font-extrabold text-white">
-                {value}
-                {unit ? (
-                  <Text className="text-base font-semibold text-white/80"> {unit}</Text>
-                ) : null}
-              </Text>
-              <Text className="text-sm text-white/80">{label}</Text>
+              {hasValue ? (
+                <>
+                  <Text className="text-4xl font-extrabold text-white">
+                    {value}
+                    {unit ? (
+                      <Text className="text-base font-semibold text-white/80"> {unit}</Text>
+                    ) : null}
+                  </Text>
+                  <Text className="text-sm text-white/80">{label}</Text>
+                </>
+              ) : (
+                <Text className="text-lg font-extrabold text-white">{label}</Text>
+              )}
               {trend ? <Text className="mt-1 text-xs text-white/70">{trend}</Text> : null}
             </View>
             {children}
@@ -127,21 +136,29 @@ export function Widget({
         />
         <IconBadge icon={icon} color={accentColor} />
         <View>
-          <Text className="text-4xl font-extrabold" style={{ color: themeColors.dark.text }}>
-            {value}
-            {unit ? (
-              <Text
-                className="text-base font-semibold"
-                style={{ color: themeColors.dark.textMuted }}
-              >
-                {' '}
-                {unit}
+          {hasValue ? (
+            <>
+              <Text className="text-4xl font-extrabold" style={{ color: themeColors.dark.text }}>
+                {value}
+                {unit ? (
+                  <Text
+                    className="text-base font-semibold"
+                    style={{ color: themeColors.dark.textMuted }}
+                  >
+                    {' '}
+                    {unit}
+                  </Text>
+                ) : null}
               </Text>
-            ) : null}
-          </Text>
-          <Text className="text-sm" style={{ color: themeColors.dark.textMuted }}>
-            {label}
-          </Text>
+              <Text className="text-sm" style={{ color: themeColors.dark.textMuted }}>
+                {label}
+              </Text>
+            </>
+          ) : (
+            <Text className="text-lg font-extrabold" style={{ color: themeColors.dark.text }}>
+              {label}
+            </Text>
+          )}
           {trend ? (
             <Text className="mt-1 text-xs" style={{ color: accentColor }}>
               {trend}

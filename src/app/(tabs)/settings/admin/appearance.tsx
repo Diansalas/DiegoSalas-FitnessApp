@@ -6,21 +6,54 @@ import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import {
-  useHeroImageOverrides,
-  useHeroImageSource,
-  useUpdateHeroImageOverrides,
-  type HeroImageKey,
+  useImageOverrides,
+  useImageSource,
+  useUpdateImageOverrides,
+  type ImageSlotKey,
 } from '@/hooks/use-app-images';
 import { useMediaPicker } from '@/hooks/use-media-picker';
 import { useProfile } from '@/hooks/use-profile';
 import { uploadToBucket } from '@/lib/storage';
 
-const SLOTS: { key: HeroImageKey; label: string; description: string }[] = [
-  { key: 'auth', label: 'Sign in / Sign up', description: 'Background behind the login screens.' },
-  { key: 'today', label: 'Today', description: 'Banner at the top of the Today tab.' },
-  { key: 'meals', label: 'Meals', description: 'Banner at the top of the Meals tab.' },
-  { key: 'workouts', label: 'Workouts', description: 'Banner at the top of the Workouts tab.' },
-  { key: 'coach', label: 'Coach', description: 'Banner at the top of the Coach tab.' },
+type Slot = { key: ImageSlotKey; label: string; description: string };
+
+const SLOT_GROUPS: { section: string; items: Slot[] }[] = [
+  {
+    section: 'Tab banners',
+    items: [
+      {
+        key: 'auth',
+        label: 'Sign in / Sign up',
+        description: 'Background behind the login screens.',
+      },
+      { key: 'today', label: 'Today', description: 'Banner at the top of the Today tab.' },
+      { key: 'meals', label: 'Meals', description: 'Banner at the top of the Meals tab.' },
+      { key: 'workouts', label: 'Workouts', description: 'Banner at the top of the Workouts tab.' },
+      { key: 'coach', label: 'Coach', description: 'Banner at the top of the Coach tab.' },
+    ],
+  },
+  {
+    section: 'Today widgets',
+    items: [
+      { key: 'todayMeals', label: 'Meals planned', description: 'The meals-count widget.' },
+      { key: 'todayWorkout', label: 'Workout', description: "Today's workout status widget." },
+    ],
+  },
+  {
+    section: 'Meals widgets',
+    items: [
+      { key: 'mealsDailyTarget', label: 'Daily target', description: 'The calorie-target widget.' },
+      { key: 'mealsMealTimes', label: 'Meal times', description: 'The meal-times widget.' },
+    ],
+  },
+  {
+    section: 'Workouts widgets',
+    items: [
+      { key: 'workoutsMyPlan', label: 'My Plan', description: 'The active-plan widget.' },
+      { key: 'workoutsLibrary', label: 'Exercise Library', description: 'The library nav widget.' },
+      { key: 'workoutsProgress', label: 'Progress', description: 'The progress nav widget.' },
+    ],
+  },
 ];
 
 function SlotRow({
@@ -32,7 +65,7 @@ function SlotRow({
   onChangePhoto,
   onReset,
 }: {
-  slotKey: HeroImageKey;
+  slotKey: ImageSlotKey;
   label: string;
   description: string;
   hasOverride: boolean;
@@ -40,7 +73,7 @@ function SlotRow({
   onChangePhoto: () => void;
   onReset: () => void;
 }) {
-  const source = useHeroImageSource(slotKey);
+  const source = useImageSource(slotKey);
 
   return (
     <Card className="gap-3">
@@ -77,11 +110,11 @@ function SlotRow({
 
 export default function AppearanceAdmin() {
   const profile = useProfile();
-  const overrides = useHeroImageOverrides();
-  const updateOverrides = useUpdateHeroImageOverrides();
+  const overrides = useImageOverrides();
+  const updateOverrides = useUpdateImageOverrides();
   const { pickFromLibrary } = useMediaPicker();
 
-  const [uploadingKey, setUploadingKey] = useState<HeroImageKey | null>(null);
+  const [uploadingKey, setUploadingKey] = useState<ImageSlotKey | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function saveOverrides(next: Record<string, string>) {
@@ -92,7 +125,7 @@ export default function AppearanceAdmin() {
     });
   }
 
-  async function handleChangePhoto(key: HeroImageKey) {
+  async function handleChangePhoto(key: ImageSlotKey) {
     setError(null);
     const picked = await pickFromLibrary();
     if (!picked) return;
@@ -112,7 +145,7 @@ export default function AppearanceAdmin() {
     }
   }
 
-  async function handleReset(key: HeroImageKey) {
+  async function handleReset(key: ImageSlotKey) {
     setError(null);
     const next = { ...overrides.data?.value };
     delete next[key];
@@ -154,17 +187,24 @@ export default function AppearanceAdmin() {
 
         {error ? <Text className="text-sm text-danger dark:text-danger-dark">{error}</Text> : null}
 
-        {SLOTS.map((slot) => (
-          <SlotRow
-            key={slot.key}
-            slotKey={slot.key}
-            label={slot.label}
-            description={slot.description}
-            hasOverride={!!overrides.data?.value[slot.key]}
-            uploading={uploadingKey === slot.key}
-            onChangePhoto={() => handleChangePhoto(slot.key)}
-            onReset={() => handleReset(slot.key)}
-          />
+        {SLOT_GROUPS.map((group) => (
+          <View key={group.section} className="gap-3">
+            <Text className="text-lg font-semibold text-text dark:text-text-dark">
+              {group.section}
+            </Text>
+            {group.items.map((slot) => (
+              <SlotRow
+                key={slot.key}
+                slotKey={slot.key}
+                label={slot.label}
+                description={slot.description}
+                hasOverride={!!overrides.data?.value[slot.key]}
+                uploading={uploadingKey === slot.key}
+                onChangePhoto={() => handleChangePhoto(slot.key)}
+                onReset={() => handleReset(slot.key)}
+              />
+            ))}
+          </View>
         ))}
       </ScrollView>
     </Screen>

@@ -6,11 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { HeroBackground } from '@/components/ui/hero-image';
 import { TextField } from '@/components/ui/text-field';
-import { useHeroImageSource } from '@/hooks/use-app-images';
+import { useImageSource } from '@/hooks/use-app-images';
 import { supabase } from '@/lib/supabase';
 
 export default function SignUp() {
-  const heroSource = useHeroImageSource('auth');
+  const heroSource = useImageSource('auth');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);

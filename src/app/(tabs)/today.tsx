@@ -7,17 +7,18 @@ import { HeroBanner } from '@/components/ui/hero-image';
 import { Screen } from '@/components/ui/screen';
 import { Widget } from '@/components/ui/widget';
 import { MealRow } from '@/components/meal-row';
-import { useHeroImageSource } from '@/hooks/use-app-images';
+import { useImageSource } from '@/hooks/use-app-images';
 import { useTodayMealPlan } from '@/hooks/use-today-meal-plan';
 import { useActiveWorkoutPlan } from '@/hooks/use-workout-plan';
 import { useTodaysWorkoutSession } from '@/hooks/use-workout-session';
 import { getISODayOfWeek } from '@/lib/date';
-import { widgetImages } from '@/lib/images';
 import { widgetAccents } from '@/lib/theme-colors';
 
 export default function Today() {
   const router = useRouter();
-  const heroSource = useHeroImageSource('today');
+  const heroSource = useImageSource('today');
+  const mealsWidgetImage = useImageSource('todayMeals');
+  const workoutWidgetImage = useImageSource('todayWorkout');
   const mealPlan = useTodayMealPlan();
   const activePlan = useActiveWorkoutPlan();
   const todaysSession = useTodaysWorkoutSession();
@@ -73,6 +74,7 @@ export default function Today() {
                   accentColor={widgetAccents.blue}
                   label="Meals planned"
                   value={String(mealPlan.data?.entries?.length ?? 0)}
+                  backgroundImage={mealsWidgetImage}
                   onPress={() => router.push('/(tabs)/meals')}
                 />
               </View>
@@ -82,7 +84,7 @@ export default function Today() {
                   accentColor={workoutAccent}
                   label="Workout"
                   value={workoutStatus}
-                  backgroundImage={widgetImages.workoutDuo}
+                  backgroundImage={workoutWidgetImage}
                   onPress={() => router.push('/(tabs)/workouts')}
                 />
               </View>

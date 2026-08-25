@@ -7,17 +7,19 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { HeroBanner } from '@/components/ui/hero-image';
 import { Screen } from '@/components/ui/screen';
-import { IconBadge, Widget } from '@/components/ui/widget';
-import { getISODayOfWeek } from '@/lib/date';
-import { useHeroImageSource } from '@/hooks/use-app-images';
+import { Widget } from '@/components/ui/widget';
+import { useImageSource } from '@/hooks/use-app-images';
 import { useActiveWorkoutPlan } from '@/hooks/use-workout-plan';
 import { useStartWorkoutSession, useTodaysWorkoutSession } from '@/hooks/use-workout-session';
-import { widgetImages } from '@/lib/images';
+import { getISODayOfWeek } from '@/lib/date';
 import { widgetAccents } from '@/lib/theme-colors';
 
 export default function WorkoutsHub() {
   const router = useRouter();
-  const heroSource = useHeroImageSource('workouts');
+  const heroSource = useImageSource('workouts');
+  const myPlanImage = useImageSource('workoutsMyPlan');
+  const libraryImage = useImageSource('workoutsLibrary');
+  const progressImage = useImageSource('workoutsProgress');
   const activePlan = useActiveWorkoutPlan();
   const todaysSession = useTodaysWorkoutSession();
   const startSession = useStartWorkoutSession();
@@ -113,26 +115,34 @@ export default function WorkoutsHub() {
               label={activePlan.data.name}
               value={String(activePlan.data.days_per_week)}
               unit="days/week"
-              backgroundImage={widgetImages.workoutDuo}
+              backgroundImage={myPlanImage}
               onPress={() => router.push('/(tabs)/workouts/plan')}
             />
           </>
         )}
 
-        <Card onPress={() => router.push('/(tabs)/workouts/library')}>
-          <View className="flex-row items-center gap-3">
-            <IconBadge icon="library" color={widgetAccents.purple} />
-            <Text className="text-base font-semibold text-text dark:text-text-dark">
-              Exercise Library
-            </Text>
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Widget
+              icon="barbell"
+              accentColor={widgetAccents.purple}
+              label="Exercise Library"
+              value=""
+              backgroundImage={libraryImage}
+              onPress={() => router.push('/(tabs)/workouts/library')}
+            />
           </View>
-        </Card>
-        <Card onPress={() => router.push('/(tabs)/workouts/history')}>
-          <View className="flex-row items-center gap-3">
-            <IconBadge icon="trending-up" color={widgetAccents.cyan} />
-            <Text className="text-base font-semibold text-text dark:text-text-dark">Progress</Text>
+          <View className="flex-1">
+            <Widget
+              icon="trending-up"
+              accentColor={widgetAccents.cyan}
+              label="Progress"
+              value=""
+              backgroundImage={progressImage}
+              onPress={() => router.push('/(tabs)/workouts/history')}
+            />
           </View>
-        </Card>
+        </View>
       </ScrollView>
     </Screen>
   );

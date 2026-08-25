@@ -12,10 +12,27 @@ export const heroImages = {
   coach: require('../../assets/images/heroes/coach-athlete.jpg'),
 };
 
-// Widget-specific backdrops (distinct from the tab-level hero banners above).
+// Default backdrop per individual widget (not just the tab-level hero
+// banner) -- every widget that shows a stat gets a photo instead of a flat
+// tint, per the "make every widget look like the reference" direction.
 export const widgetImages = {
-  workoutDuo: require('../../assets/images/widgets/workout-duo.jpg'),
+  todayMeals: require('../../assets/images/heroes/meals-food.jpg'),
+  todayWorkout: require('../../assets/images/widgets/workout-duo.jpg'),
+  mealsDailyTarget: require('../../assets/images/widgets/macros.jpg'),
+  mealsMealTimes: require('../../assets/images/widgets/mealtime.jpg'),
+  workoutsMyPlan: require('../../assets/images/widgets/workout-duo.jpg'),
+  workoutsLibrary: require('../../assets/images/widgets/gym-rack.jpg'),
+  workoutsProgress: require('../../assets/images/heroes/coach-athlete.jpg'),
 };
+
+// Cycled by step index as a fallback in Cook Mode when a step has no
+// user-uploaded photo/video of its own -- keeps the screen from looking bare
+// for every AI-generated recipe (generation never attaches step media).
+export const cookStepFallbackImages: ImageSourcePropType[] = [
+  require('../../assets/images/cook-steps/prep-action.jpg'),
+  require('../../assets/images/cook-steps/prep-ingredients.jpg'),
+  require('../../assets/images/cook-steps/cooking-pan.jpg'),
+];
 
 // Small square thumbnails used as a per-meal-type fallback when a recipe has
 // no user-uploaded hero_photo_url of its own (true for every AI-generated

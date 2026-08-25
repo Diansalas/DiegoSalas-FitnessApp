@@ -9,8 +9,10 @@ import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { useSession } from '@/context/session-context';
 import { useRecipe, useRecipeSteps } from '@/hooks/use-recipes';
+import { useMediaPicker } from '@/hooks/use-media-picker';
 import { bucketizePrepTimeMinutes } from '@/lib/recipes';
 import { supabase } from '@/lib/supabase';
+import { uploadToBucket } from '@/lib/storage';
 
 type IngredientRow = { key: string; name: string; quantity: string };
 type StepRow = { key: string; text: string; photoUrl: string | null; videoUrl: string | null };
@@ -30,6 +32,7 @@ export default function EditRecipe() {
   const { session } = useSession();
   const recipe = useRecipe(recipeId);
   const steps = useRecipeSteps(recipeId);
+  const { pickFromLibrary } = useMediaPicker();
 
   const [title, setTitle] = useState('');
   const [servings, setServings] = useState('1');
@@ -46,6 +49,7 @@ export default function EditRecipe() {
   const [stepRows, setStepRows] = useState<StepRow[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingStepKey, setUploadingStepKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!recipe.data) return;
@@ -83,6 +87,40 @@ export default function EditRecipe() {
     setHealthyTags((current) =>
       current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag],
     );
+  }
+
+  async function handleAddStepPhoto(stepKey: string) {
+    const picked = await pickFromLibrary({ mediaType: 'images' });
+    if (!picked || !session) return;
+    setUploadingStepKey(stepKey);
+    try {
+      const path = `${session.user.id}/step-photo-${Date.now()}.jpg`;
+      await uploadToBucket('recipe-photos', path, picked.uri, picked.mimeType);
+      setStepRows((current) =>
+        current.map((s) => (s.key === stepKey ? { ...s, photoUrl: path, videoUrl: null } : s)),
+      );
+    } catch {
+      setFormError("Couldn't upload that photo. Please try again.");
+    } finally {
+      setUploadingStepKey(null);
+    }
+  }
+
+  async function handleAddStepVideo(stepKey: string) {
+    const picked = await pickFromLibrary({ mediaType: 'videos' });
+    if (!picked || !session) return;
+    setUploadingStepKey(stepKey);
+    try {
+      const path = `${session.user.id}/step-video-${Date.now()}.mp4`;
+      await uploadToBucket('recipe-videos', path, picked.uri, picked.mimeType);
+      setStepRows((current) =>
+        current.map((s) => (s.key === stepKey ? { ...s, videoUrl: path, photoUrl: null } : s)),
+      );
+    } catch {
+      setFormError("Couldn't upload that video. Please try again.");
+    } finally {
+      setUploadingStepKey(null);
+    }
   }
 
   function addIngredient() {
@@ -342,6 +380,48 @@ export default function EditRecipe() {
                 }
                 multiline
               />
+
+              <Text className="text-xs text-text-muted dark:text-text-muted-dark">
+                {step.photoUrl
+                  ? 'Photo attached'
+                  : step.videoUrl
+                    ? 'Video attached'
+                    : 'No photo or video -- a standard photo will show in Cook Mode instead.'}
+              </Text>
+              <View className="flex-row gap-2">
+                <View className="flex-1">
+                  <Button
+                    label="Add photo"
+                    variant="secondary"
+                    onPress={() => handleAddStepPhoto(step.key)}
+                    loading={uploadingStepKey === step.key}
+                  />
+                </View>
+                <View className="flex-1">
+                  <Button
+                    label="Add video"
+                    variant="secondary"
+                    onPress={() => handleAddStepVideo(step.key)}
+                    loading={uploadingStepKey === step.key}
+                  />
+                </View>
+                {step.photoUrl || step.videoUrl ? (
+                  <View className="flex-1">
+                    <Button
+                      label="Remove"
+                      variant="secondary"
+                      onPress={() =>
+                        setStepRows((current) =>
+                          current.map((s) =>
+                            s.key === step.key ? { ...s, photoUrl: null, videoUrl: null } : s,
+                          ),
+                        )
+                      }
+                    />
+                  </View>
+                ) : null}
+              </View>
+
               {stepRows.length > 1 ? (
                 <Button
                   label="Remove step"

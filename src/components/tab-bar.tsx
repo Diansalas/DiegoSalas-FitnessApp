@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, View, useColorScheme } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { themeColors } from '@/lib/theme-colors';
+import { widgetAccents } from '@/lib/theme-colors';
 
 // Typed against only what's actually used from React Navigation's bottom-tab
 // render-prop args -- avoids depending on @react-navigation/bottom-tabs'
@@ -20,17 +20,25 @@ type TabBarProps = {
   };
 };
 
-const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  today: 'sunny-outline',
-  meals: 'restaurant-outline',
-  workouts: 'barbell-outline',
-  coach: 'chatbubble-ellipses-outline',
-  settings: 'settings-outline',
+// Outline glyph when inactive, filled glyph + a distinct accent color when
+// active -- a colorful per-tab identity (matching the Widget accent system)
+// reads far more "alive" than one uniform tint for every tab.
+const TAB_CONFIG: Record<
+  string,
+  { outline: keyof typeof Ionicons.glyphMap; filled: keyof typeof Ionicons.glyphMap; color: string }
+> = {
+  today: { outline: 'sunny-outline', filled: 'sunny', color: widgetAccents.blue },
+  meals: { outline: 'restaurant-outline', filled: 'restaurant', color: widgetAccents.orange },
+  workouts: { outline: 'barbell-outline', filled: 'barbell', color: widgetAccents.green },
+  coach: {
+    outline: 'chatbubble-ellipses-outline',
+    filled: 'chatbubble-ellipses',
+    color: widgetAccents.purple,
+  },
+  settings: { outline: 'settings-outline', filled: 'settings', color: widgetAccents.pink },
 };
 
 export function TabBar({ state, navigation }: TabBarProps) {
-  const scheme = useColorScheme();
-  const colors = scheme === 'dark' ? themeColors.dark : themeColors.light;
   const insets = useSafeAreaInsets();
 
   // Deliberately NOT position: 'absolute' -- keeping the bar in normal flow
@@ -46,21 +54,29 @@ export function TabBar({ state, navigation }: TabBarProps) {
         marginBottom: insets.bottom + 8,
         marginTop: 8,
         shadowColor: '#000',
-        shadowOpacity: 0.2,
-        shadowRadius: 16,
-        shadowOffset: { width: 0, height: 8 },
-        elevation: 8,
+        shadowOpacity: 0.35,
+        shadowRadius: 20,
+        shadowOffset: { width: 0, height: 10 },
+        elevation: 10,
       }}
     >
-      <View className="overflow-hidden rounded-full border border-glass-border dark:border-glass-border-dark">
+      <View
+        className="overflow-hidden rounded-full"
+        style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}
+      >
         <BlurView
-          intensity={50}
+          intensity={70}
           tint="dark"
-          className="flex-row justify-around bg-glass-tint px-2 py-3 dark:bg-glass-tint-dark"
+          style={{ backgroundColor: 'rgba(18,16,32,0.82)' }}
+          className="flex-row justify-around px-2 py-3"
         >
           {state.routes.map((route, index) => {
             const isFocused = state.index === index;
-            const iconName = ICONS[route.name] ?? 'ellipse-outline';
+            const config = TAB_CONFIG[route.name] ?? {
+              outline: 'ellipse-outline' as const,
+              filled: 'ellipse' as const,
+              color: widgetAccents.blue,
+            };
 
             function onPress() {
               const event = navigation.emit({
@@ -80,17 +96,37 @@ export function TabBar({ state, navigation }: TabBarProps) {
                 className="items-center justify-center px-3 py-1"
               >
                 {isFocused ? (
-                  <LinearGradient
-                    colors={[colors.primary, colors.accentTo]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={{ position: 'absolute', width: 40, height: 40, borderRadius: 20 }}
-                  />
+                  // Shadow lives on this outer view, not on the clipped
+                  // gradient -- `overflow: hidden` (needed to round the
+                  // gradient's corners) would otherwise clip the shadow too.
+                  <View
+                    style={{
+                      position: 'absolute',
+                      width: 46,
+                      height: 46,
+                      borderRadius: 23,
+                      backgroundColor: config.color,
+                      shadowColor: config.color,
+                      shadowOpacity: 0.85,
+                      shadowRadius: 10,
+                      shadowOffset: { width: 0, height: 0 },
+                      elevation: 6,
+                    }}
+                  >
+                    <View style={{ width: 46, height: 46, borderRadius: 23, overflow: 'hidden' }}>
+                      <LinearGradient
+                        colors={[config.color, 'rgba(255,255,255,0.25)']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={{ width: 46, height: 46 }}
+                      />
+                    </View>
+                  </View>
                 ) : null}
                 <Ionicons
-                  name={iconName}
-                  size={22}
-                  color={isFocused ? '#ffffff' : colors.textMuted}
+                  name={isFocused ? config.filled : config.outline}
+                  size={24}
+                  color={isFocused ? '#ffffff' : '#c7c7d1'}
                 />
               </Pressable>
             );

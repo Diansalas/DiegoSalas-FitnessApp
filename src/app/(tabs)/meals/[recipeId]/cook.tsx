@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -12,12 +13,24 @@ import { RestTimer } from '@/components/ui/rest-timer';
 import { StepProgress } from '@/components/ui/step-progress';
 import { useRecipe, useRecipeSteps } from '@/hooks/use-recipes';
 import { useSignedUrl } from '@/hooks/use-signed-url';
+import { cookStepFallbackImages } from '@/lib/images';
 import { themeColors } from '@/lib/theme-colors';
 
 function StepPhoto({ path }: { path: string }) {
   const signedUrl = useSignedUrl('recipe-photos', path);
   if (!signedUrl.data) return null;
-  return <Image source={{ uri: signedUrl.data }} className="h-56 w-full rounded-2xl" />;
+  return (
+    <Image
+      source={{ uri: signedUrl.data }}
+      className="h-56 w-full rounded-2xl"
+      resizeMode="cover"
+    />
+  );
+}
+
+function StepFallbackPhoto({ index }: { index: number }) {
+  const source = cookStepFallbackImages[index % cookStepFallbackImages.length];
+  return <Image source={source} className="h-56 w-full rounded-2xl" resizeMode="cover" />;
 }
 
 function StepVideoPlayer({ uri }: { uri: string }) {
@@ -85,8 +98,13 @@ export default function CookMode() {
       <View className="flex-1 gap-4 px-4 pt-4">
         <StepProgress current={currentIndex + 1} total={steps.data.length} />
 
-        {step.photo_url ? <StepPhoto path={step.photo_url} /> : null}
-        {step.video_url ? <StepVideo path={step.video_url} /> : null}
+        {step.video_url ? (
+          <StepVideo path={step.video_url} />
+        ) : step.photo_url ? (
+          <StepPhoto path={step.photo_url} />
+        ) : (
+          <StepFallbackPhoto index={currentIndex} />
+        )}
 
         <Text className="text-2xl leading-relaxed text-text dark:text-text-dark">
           {step.step_text}
@@ -97,15 +115,21 @@ export default function CookMode() {
         ) : null}
       </View>
 
-      <View className="flex-row gap-3 p-4">
-        <View className="flex-1">
-          <Button
-            label="Previous"
-            variant="secondary"
-            onPress={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-            disabled={isFirst}
-          />
-        </View>
+      <View className="flex-row items-center gap-3 p-4">
+        <Pressable
+          onPress={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+          disabled={isFirst}
+          className="h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-glass-border dark:border-glass-border-dark"
+          style={{ opacity: isFirst ? 0.4 : 1 }}
+        >
+          <BlurView
+            intensity={40}
+            tint="dark"
+            className="h-14 w-14 items-center justify-center bg-glass-tint dark:bg-glass-tint-dark"
+          >
+            <Ionicons name="chevron-back" size={24} color={colors.text} />
+          </BlurView>
+        </Pressable>
         <View className="flex-1">
           {isLast ? (
             <Button label="Done" onPress={() => router.back()} />

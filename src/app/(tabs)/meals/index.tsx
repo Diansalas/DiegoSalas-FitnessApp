@@ -8,7 +8,7 @@ import { HeroBanner } from '@/components/ui/hero-image';
 import { Screen } from '@/components/ui/screen';
 import { Widget } from '@/components/ui/widget';
 import { MealRow } from '@/components/meal-row';
-import { useHeroImageSource } from '@/hooks/use-app-images';
+import { useImageSource } from '@/hooks/use-app-images';
 import { useMealSlots } from '@/hooks/use-meal-slots';
 import { useProfile } from '@/hooks/use-profile';
 import { useTodayMealPlan } from '@/hooks/use-today-meal-plan';
@@ -16,7 +16,9 @@ import { widgetAccents } from '@/lib/theme-colors';
 
 export default function MealsHub() {
   const router = useRouter();
-  const heroSource = useHeroImageSource('meals');
+  const heroSource = useImageSource('meals');
+  const dailyTargetImage = useImageSource('mealsDailyTarget');
+  const mealTimesImage = useImageSource('mealsMealTimes');
   const profile = useProfile();
   const mealSlots = useMealSlots();
   const todayPlan = useTodayMealPlan();
@@ -49,6 +51,7 @@ export default function MealsHub() {
                   label="Daily target"
                   value={profile.data?.calorie_target ? String(profile.data.calorie_target) : '--'}
                   unit={profile.data?.calorie_target ? 'kcal' : undefined}
+                  backgroundImage={dailyTargetImage}
                   onPress={() => router.push('/(tabs)/meals/targets')}
                 />
               </View>
@@ -59,6 +62,7 @@ export default function MealsHub() {
                   label="Meal times"
                   value={mealSlots.data?.length ? String(mealSlots.data.length) : '--'}
                   unit={mealSlots.data?.length ? 'a day' : undefined}
+                  backgroundImage={mealTimesImage}
                   onPress={() => router.push('/(tabs)/meals/slots')}
                 />
               </View>
