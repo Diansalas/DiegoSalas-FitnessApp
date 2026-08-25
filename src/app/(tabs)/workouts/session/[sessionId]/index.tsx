@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { ElapsedTimer } from '@/components/ui/elapsed-timer';
 import { ErrorState } from '@/components/ui/error-state';
 import { NumberStepper } from '@/components/ui/number-stepper';
 import { RestTimer } from '@/components/ui/rest-timer';
@@ -302,7 +303,10 @@ export default function ActiveWorkout() {
   return (
     <SafeAreaView className="flex-1 bg-background dark:bg-background-dark">
       <View className="flex-row items-center justify-between px-4 pt-2">
-        <Text className="text-lg font-bold text-text dark:text-text-dark">Workout</Text>
+        <View className="flex-row items-center gap-3">
+          <Text className="text-lg font-bold text-text dark:text-text-dark">Workout</Text>
+          <ElapsedTimer startedAt={session.started_at} />
+        </View>
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <Ionicons name="close" size={28} color="#71717a" />
         </Pressable>
