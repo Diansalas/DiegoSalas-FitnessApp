@@ -1,6 +1,8 @@
 import { ScrollView, Text, useColorScheme, View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
+import { themeColors } from '@/lib/theme-colors';
+
 type LineChartDatum = {
   label: string;
   value: number;
@@ -20,7 +22,7 @@ const POINT_RADIUS = 4;
 
 export function LineChart({ data, height = 120, valueFormatter }: LineChartProps) {
   const isDark = useColorScheme() === 'dark';
-  const lineColor = isDark ? '#3b82f6' : '#2563eb';
+  const lineColor = isDark ? themeColors.dark.primary : themeColors.light.primary;
 
   if (data.length === 0) {
     return null;

@@ -85,7 +85,7 @@ export default function UserManagement() {
         {error ? <Text className="text-sm text-danger dark:text-danger-dark">{error}</Text> : null}
 
         {profiles.data?.map((profile) => (
-          <Card key={profile.id}>
+          <Card key={profile.id} variant="solid">
             <Text className="text-base font-semibold text-text dark:text-text-dark">
               {profile.email}
               {profile.id === session?.user.id ? ' (you)' : ''}

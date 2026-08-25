@@ -74,6 +74,7 @@ export default function ExerciseLibrary() {
             {exercises.data.map((exercise) => (
               <Card
                 key={exercise.id}
+                variant="solid"
                 onPress={() => router.push(`/(tabs)/workouts/library/${exercise.id}`)}
               >
                 <Text className="text-base font-semibold text-text dark:text-text-dark">

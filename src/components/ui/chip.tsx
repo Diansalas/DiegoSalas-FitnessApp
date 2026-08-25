@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, useColorScheme } from 'react-native';
+
+import { themeColors } from '@/lib/theme-colors';
 
 type ChipVariant = 'default' | 'selected' | 'success' | 'warning' | 'danger' | 'info';
 
@@ -10,7 +12,8 @@ type ChipProps = {
 };
 
 const VARIANT_CONTAINER: Record<ChipVariant, string> = {
-  default: 'border border-border bg-surface dark:border-border-dark dark:bg-surface-dark',
+  default:
+    'border border-glass-border bg-glass-tint dark:border-glass-border-dark dark:bg-glass-tint-dark',
   selected: 'bg-primary dark:bg-primary-dark',
   success: 'bg-success/15 dark:bg-success-dark/20',
   warning: 'bg-warning/15 dark:bg-warning-dark/20',
@@ -28,22 +31,40 @@ const VARIANT_TEXT: Record<ChipVariant, string> = {
 };
 
 export function Chip({ label, onPress, variant = 'default', disabled = false }: ChipProps) {
+  const scheme = useColorScheme();
+  const colors = scheme === 'dark' ? themeColors.dark : themeColors.light;
+
   const containerClassName =
     'self-start rounded-full px-3 py-1.5 ' +
     VARIANT_CONTAINER[variant] +
     (disabled ? ' opacity-50' : '');
   const textClassName = 'text-sm font-medium ' + VARIANT_TEXT[variant];
+  const glowStyle =
+    variant === 'selected'
+      ? {
+          shadowColor: colors.primary,
+          shadowOpacity: 0.5,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 2 },
+          elevation: 4,
+        }
+      : undefined;
 
   if (onPress) {
     return (
-      <Pressable onPress={onPress} disabled={disabled} className={containerClassName}>
+      <Pressable
+        onPress={onPress}
+        disabled={disabled}
+        className={containerClassName}
+        style={glowStyle}
+      >
         <Text className={textClassName}>{label}</Text>
       </Pressable>
     );
   }
 
   return (
-    <View className={containerClassName}>
+    <View className={containerClassName} style={glowStyle}>
       <Text className={textClassName}>{label}</Text>
     </View>
   );

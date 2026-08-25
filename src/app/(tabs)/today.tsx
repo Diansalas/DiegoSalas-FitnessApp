@@ -34,7 +34,9 @@ export default function Today() {
     <Screen>
       <ScrollView contentContainerClassName="gap-5 pb-8" showsVerticalScrollIndicator={false}>
         <View className="gap-1">
-          <Text className="text-2xl font-bold text-text dark:text-text-dark">Today</Text>
+          <Text className="text-3xl font-extrabold tracking-tight text-text dark:text-text-dark">
+            Today
+          </Text>
           <Text className="text-base text-text-muted dark:text-text-muted-dark">{todayLabel}</Text>
         </View>
 
@@ -52,7 +54,12 @@ export default function Today() {
         ) : (
           <>
             <Card onPress={() => router.push('/(tabs)/meals')}>
-              <Text className="text-lg font-semibold text-text dark:text-text-dark">Meals</Text>
+              <View className="flex-row items-center justify-between">
+                <Text className="text-lg font-semibold text-text dark:text-text-dark">Meals</Text>
+                <Text className="text-3xl font-extrabold text-primary dark:text-primary-dark">
+                  {mealPlan.data?.entries?.length ?? 0}
+                </Text>
+              </View>
               {mealPlan.data?.entries && mealPlan.data.entries.length > 0 ? (
                 <View className="mt-1 gap-1">
                   {mealPlan.data.entries.map((entry) => (

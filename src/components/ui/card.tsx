@@ -1,24 +1,47 @@
+import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useColorScheme } from 'react-native';
 
 type CardProps = {
   children: ReactNode;
   onPress?: () => void;
   className?: string;
+  variant?: 'glass' | 'solid';
 };
 
-export function Card({ children, onPress, className = '' }: CardProps) {
-  const base =
-    'rounded-2xl border border-border bg-surface p-4 dark:border-border-dark dark:bg-surface-dark ' +
-    className;
+export function Card({ children, onPress, className = '', variant = 'glass' }: CardProps) {
+  const scheme = useColorScheme();
+  const Wrapper = onPress ? Pressable : View;
 
-  if (onPress) {
+  if (variant === 'solid') {
     return (
-      <Pressable onPress={onPress} className={base}>
+      <Wrapper
+        onPress={onPress}
+        className={
+          'rounded-3xl border border-border bg-surface p-4 dark:border-border-dark dark:bg-surface-dark ' +
+          className
+        }
+      >
         {children}
-      </Pressable>
+      </Wrapper>
     );
   }
 
-  return <View className={base}>{children}</View>;
+  return (
+    <Wrapper
+      onPress={onPress}
+      className={
+        'overflow-hidden rounded-3xl border border-glass-border dark:border-glass-border-dark ' +
+        className
+      }
+    >
+      <BlurView
+        intensity={40}
+        tint={scheme === 'dark' ? 'dark' : 'light'}
+        className="bg-glass-tint p-4 dark:bg-glass-tint-dark"
+      >
+        {children}
+      </BlurView>
+    </Wrapper>
+  );
 }

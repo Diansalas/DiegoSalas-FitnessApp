@@ -1,14 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, useColorScheme } from 'react-native';
 import { Calendar, type DateData } from 'react-native-calendars';
 
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { getTodayISO } from '@/lib/date';
+import { themeColors } from '@/lib/theme-colors';
 
 export default function DateRangePicker() {
   const router = useRouter();
+  const scheme = useColorScheme();
+  const colors = scheme === 'dark' ? themeColors.dark : themeColors.light;
   const [rangeStart, setRangeStart] = useState<string | null>(null);
   const [rangeEnd, setRangeEnd] = useState<string | null>(null);
 
@@ -32,7 +35,7 @@ export default function DateRangePicker() {
         [rangeStart]: {
           startingDay: true,
           endingDay: true,
-          color: '#2563eb',
+          color: colors.primary,
           textColor: '#ffffff',
         },
       };
@@ -48,7 +51,7 @@ export default function DateRangePicker() {
       marked[dateISO] = {
         startingDay: dateISO === rangeStart,
         endingDay: dateISO === rangeEnd,
-        color: '#2563eb',
+        color: colors.primary,
         textColor: '#ffffff',
       };
       cursor.setDate(cursor.getDate() + 1);

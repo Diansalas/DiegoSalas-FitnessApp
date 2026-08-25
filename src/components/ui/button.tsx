@@ -1,4 +1,8 @@
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
+import { ActivityIndicator, Pressable, Text, useColorScheme } from 'react-native';
+
+import { themeColors } from '@/lib/theme-colors';
 
 type ButtonVariant = 'primary' | 'secondary' | 'destructive';
 
@@ -8,12 +12,6 @@ type ButtonProps = {
   variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
-};
-
-const VARIANT_CONTAINER: Record<ButtonVariant, string> = {
-  primary: 'bg-primary dark:bg-primary-dark',
-  secondary: 'border border-border bg-surface dark:border-border-dark dark:bg-surface-dark',
-  destructive: 'bg-danger dark:bg-danger-dark',
 };
 
 const VARIANT_TEXT: Record<ButtonVariant, string> = {
@@ -29,23 +27,73 @@ export function Button({
   disabled = false,
   loading = false,
 }: ButtonProps) {
+  const scheme = useColorScheme();
+  const colors = scheme === 'dark' ? themeColors.dark : themeColors.light;
   const isDisabled = disabled || loading;
+
+  const content = loading ? (
+    <ActivityIndicator color={variant === 'secondary' ? colors.text : '#ffffff'} />
+  ) : (
+    <Text className={'text-base font-semibold ' + VARIANT_TEXT[variant]}>{label}</Text>
+  );
+
+  if (variant === 'primary') {
+    // Shadow lives on this outer Pressable, not on the gradient itself --
+    // `overflow-hidden` (needed on the gradient to clip it to the pill
+    // shape) would otherwise clip the shadow too and make it invisible.
+    return (
+      <Pressable
+        onPress={onPress}
+        disabled={isDisabled}
+        className={isDisabled ? 'opacity-50' : ''}
+        style={{
+          shadowColor: colors.primary,
+          shadowOpacity: 0.45,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 4 },
+          elevation: 6,
+        }}
+      >
+        <LinearGradient
+          colors={[colors.primary, colors.accentTo]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          className="items-center justify-center overflow-hidden rounded-full px-4 py-3"
+        >
+          {content}
+        </LinearGradient>
+      </Pressable>
+    );
+  }
+
+  if (variant === 'secondary') {
+    return (
+      <Pressable
+        onPress={onPress}
+        disabled={isDisabled}
+        className={'overflow-hidden rounded-full' + (isDisabled ? ' opacity-50' : '')}
+      >
+        <BlurView
+          intensity={40}
+          tint={scheme === 'dark' ? 'dark' : 'light'}
+          className="items-center justify-center rounded-full border border-glass-border px-4 py-3 dark:border-glass-border-dark"
+        >
+          {content}
+        </BlurView>
+      </Pressable>
+    );
+  }
 
   return (
     <Pressable
       onPress={onPress}
       disabled={isDisabled}
       className={
-        'items-center justify-center rounded-xl px-4 py-3 ' +
-        VARIANT_CONTAINER[variant] +
+        'items-center justify-center rounded-full bg-danger px-4 py-3 dark:bg-danger-dark' +
         (isDisabled ? ' opacity-50' : '')
       }
     >
-      {loading ? (
-        <ActivityIndicator color={variant === 'secondary' ? undefined : '#ffffff'} />
-      ) : (
-        <Text className={'text-base font-semibold ' + VARIANT_TEXT[variant]}>{label}</Text>
-      )}
+      {content}
     </Pressable>
   );
 }

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { RestTimer } from '@/components/ui/rest-timer';
 import { TextField } from '@/components/ui/text-field';
 import { useReadyToProgress } from '@/hooks/use-workout-history';
 import { useFinishWorkoutSession, useLogSet, useWorkoutSession } from '@/hooks/use-workout-session';
+import { themeColors } from '@/lib/theme-colors';
 import { DEFAULT_AD_HOC_REST_SECONDS } from '@/lib/workout-plan';
 import type { Tables } from '@/types/database.types';
 
@@ -244,6 +245,8 @@ export default function ActiveWorkout() {
   useKeepAwake();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const router = useRouter();
+  const scheme = useColorScheme();
+  const colors = scheme === 'dark' ? themeColors.dark : themeColors.light;
   const workoutSession = useWorkoutSession(sessionId);
   const finishSession = useFinishWorkoutSession();
 
@@ -308,7 +311,7 @@ export default function ActiveWorkout() {
           <ElapsedTimer startedAt={session.started_at} />
         </View>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Ionicons name="close" size={28} color="#71717a" />
+          <Ionicons name="close" size={28} color={colors.textMuted} />
         </Pressable>
       </View>
 

@@ -32,7 +32,11 @@ export default function RecipeLibrary() {
         ) : recipes.data && recipes.data.length > 0 ? (
           <View className="gap-3">
             {recipes.data.map((recipe) => (
-              <Card key={recipe.id} onPress={() => router.push(`/(tabs)/meals/${recipe.id}`)}>
+              <Card
+                key={recipe.id}
+                variant="solid"
+                onPress={() => router.push(`/(tabs)/meals/${recipe.id}`)}
+              >
                 <View className="flex-row items-center justify-between gap-2">
                   <View className="flex-1 gap-1">
                     <Text className="text-base font-semibold text-text dark:text-text-dark">

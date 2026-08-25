@@ -108,7 +108,7 @@ export default function MyClients() {
                   Pending invites
                 </Text>
                 {invitesSent.data.map((invite) => (
-                  <Card key={invite.id}>
+                  <Card key={invite.id} variant="solid">
                     <Text className="text-base text-text dark:text-text-dark">
                       {invite.client_email}
                     </Text>
@@ -126,6 +126,7 @@ export default function MyClients() {
                 clients.data.map((client) => (
                   <Card
                     key={client.id}
+                    variant="solid"
                     onPress={() =>
                       router.push({
                         pathname: '/(tabs)/settings/clients/[clientId]',

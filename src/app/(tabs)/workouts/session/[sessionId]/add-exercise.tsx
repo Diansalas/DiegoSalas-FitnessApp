@@ -132,6 +132,7 @@ export default function AddSessionExercise() {
             {exercises.data?.map((exercise) => (
               <Card
                 key={exercise.id}
+                variant="solid"
                 onPress={() => setSelectedExerciseId(exercise.id)}
                 className={
                   selectedExerciseId === exercise.id

@@ -3,7 +3,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { RestTimer } from '@/components/ui/rest-timer';
 import { StepProgress } from '@/components/ui/step-progress';
 import { useRecipe, useRecipeSteps } from '@/hooks/use-recipes';
 import { useSignedUrl } from '@/hooks/use-signed-url';
+import { themeColors } from '@/lib/theme-colors';
 
 function StepPhoto({ path }: { path: string }) {
   const signedUrl = useSignedUrl('recipe-photos', path);
@@ -43,6 +44,8 @@ export default function CookMode() {
   useKeepAwake();
   const { recipeId } = useLocalSearchParams<{ recipeId: string }>();
   const router = useRouter();
+  const scheme = useColorScheme();
+  const colors = scheme === 'dark' ? themeColors.dark : themeColors.light;
   const recipe = useRecipe(recipeId);
   const steps = useRecipeSteps(recipeId);
 
@@ -75,7 +78,7 @@ export default function CookMode() {
           {recipe.data?.title}
         </Text>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Ionicons name="close" size={28} color="#71717a" />
+          <Ionicons name="close" size={28} color={colors.textMuted} />
         </Pressable>
       </View>
 

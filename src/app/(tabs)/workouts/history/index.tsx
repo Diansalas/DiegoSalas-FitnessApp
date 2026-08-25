@@ -183,7 +183,7 @@ export default function WorkoutHistory() {
               {personalRecords.data && personalRecords.data.length > 0 ? (
                 <View className="gap-3">
                   {personalRecords.data.map((pr) => (
-                    <Card key={pr.exerciseId}>
+                    <Card key={pr.exerciseId} variant="solid">
                       <Text className="text-base font-semibold text-text dark:text-text-dark">
                         {pr.exerciseName}
                       </Text>
