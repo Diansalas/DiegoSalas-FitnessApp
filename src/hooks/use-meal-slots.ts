@@ -5,9 +5,11 @@ import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase';
 import type { TablesInsert, TablesUpdate } from '@/types/database.types';
 
-export function useMealSlots() {
+// Optional targetUserId defaults to the caller's own id -- lets a coach
+// read a client's meal times to build a matched meal plan for them.
+export function useMealSlots(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
 
   return useQuery({
     queryKey: queryKeys.mealSlots(userId ?? ''),

@@ -6,9 +6,15 @@ import { supabase } from '@/lib/supabase';
 import { generateDefaultPlanDays, type SplitType } from '@/lib/workout-plan';
 import type { TablesInsert, TablesUpdate } from '@/types/database.types';
 
-export function useActiveWorkoutPlan() {
+// Every hook below takes an optional targetUserId, defaulting to the
+// caller's own id -- this is what lets a coach's client-assignment screens
+// reuse these exact hooks against a client instead of "self" (see
+// src/app/(tabs)/settings/clients/*). Existing self-usage call sites are
+// unaffected since the param is optional.
+
+export function useActiveWorkoutPlan(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
 
   return useQuery({
     queryKey: queryKeys.activeWorkoutPlan(userId ?? ''),
@@ -40,9 +46,9 @@ export function useActiveWorkoutPlan() {
   });
 }
 
-export function useCreateWorkoutPlan() {
+export function useCreateWorkoutPlan(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -89,9 +95,9 @@ export function useCreateWorkoutPlan() {
   });
 }
 
-export function useDeactivateActivePlan() {
+export function useDeactivateActivePlan(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -112,9 +118,9 @@ export function useDeactivateActivePlan() {
 
 // Bulk insert for the AI coach's generate/check-in accept flows -- one round
 // trip for every exercise across every day, instead of one insert per row.
-export function useCreatePlanExercises() {
+export function useCreatePlanExercises(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -134,9 +140,9 @@ export function useCreatePlanExercises() {
   });
 }
 
-export function useAddPlanExercise() {
+export function useAddPlanExercise(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -157,9 +163,9 @@ export function useAddPlanExercise() {
   });
 }
 
-export function useUpdatePlanExercise() {
+export function useUpdatePlanExercise(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -187,9 +193,9 @@ export function useUpdatePlanExercise() {
   });
 }
 
-export function useDeletePlanExercise() {
+export function useDeletePlanExercise(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -207,9 +213,9 @@ export function useDeletePlanExercise() {
   });
 }
 
-export function useSwapPlanExerciseOrder() {
+export function useSwapPlanExerciseOrder(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
   const queryClient = useQueryClient();
 
   return useMutation({

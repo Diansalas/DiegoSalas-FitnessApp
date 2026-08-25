@@ -5,9 +5,14 @@ import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase';
 import type { TablesUpdate } from '@/types/database.types';
 
-export function useProfile() {
+// Optional targetUserId defaults to the caller's own id -- lets a coach
+// read a client's profile (calorie/macro targets) to build a matched meal
+// plan for them. Coaches only ever get SELECT here (see migration
+// 20260825124747_coach_access_grants.sql) -- useUpdateProfile stays
+// self-only, a coach can't edit a client's other profile fields.
+export function useProfile(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
 
   return useQuery({
     queryKey: queryKeys.profile(userId ?? ''),

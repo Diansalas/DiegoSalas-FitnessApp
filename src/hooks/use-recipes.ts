@@ -63,9 +63,12 @@ export function useRecipeSteps(recipeId: string | undefined) {
 
 type NewStep = Omit<TablesInsert<'recipe_steps'>, 'recipe_id' | 'user_id'>;
 
-export function useCreateRecipe() {
+// Optional targetUserId defaults to the caller's own id -- lets a coach's
+// client-assignment screens attribute a generated recipe to the client
+// instead of "self" (see src/app/(tabs)/settings/clients/*).
+export function useCreateRecipe(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
   const queryClient = useQueryClient();
 
   return useMutation({

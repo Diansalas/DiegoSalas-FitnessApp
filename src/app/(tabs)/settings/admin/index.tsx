@@ -22,6 +22,11 @@ const GROUPS = [
     description: 'Volume landmarks, deload cadence, and exercise-pool guards.',
     href: '/(tabs)/settings/admin/ai-coach-defaults' as const,
   },
+  {
+    title: 'User Management',
+    description: 'See every user and set who is a coach or admin.',
+    href: '/(tabs)/settings/admin/users' as const,
+  },
 ];
 
 export default function AdminIndex() {

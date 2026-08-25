@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
@@ -20,11 +20,14 @@ const SPLIT_OPTIONS: { value: SplitType; label: string }[] = [
   { value: 'custom', label: 'Custom' },
 ];
 
+// targetUserId is only present when a coach reaches this screen from a
+// client's detail page -- absent for the normal self-use path.
 export default function NewPlan() {
   const router = useRouter();
-  const activePlan = useActiveWorkoutPlan();
-  const deactivatePlan = useDeactivateActivePlan();
-  const createPlan = useCreateWorkoutPlan();
+  const { targetUserId } = useLocalSearchParams<{ targetUserId?: string }>();
+  const activePlan = useActiveWorkoutPlan(targetUserId);
+  const deactivatePlan = useDeactivateActivePlan(targetUserId);
+  const createPlan = useCreateWorkoutPlan(targetUserId);
 
   const [name, setName] = useState('');
   const [daysPerWeek, setDaysPerWeek] = useState(4);
@@ -47,7 +50,10 @@ export default function NewPlan() {
     setFormError(null);
     try {
       await createPlan.mutateAsync({ name: name.trim(), splitType, daysPerWeek });
-      router.replace('/(tabs)/workouts/plan');
+      router.replace({
+        pathname: '/(tabs)/workouts/plan',
+        params: targetUserId ? { targetUserId } : {},
+      });
     } catch {
       setFormError('Something went wrong creating your plan. Please try again.');
     }

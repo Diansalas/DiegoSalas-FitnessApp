@@ -26,12 +26,14 @@ function PlanExerciseCard({
   isLast,
   onMoveUp,
   onMoveDown,
+  targetUserId,
 }: {
   planExercise: PlanExercise;
   isFirst: boolean;
   isLast: boolean;
   onMoveUp: () => void;
   onMoveDown: () => void;
+  targetUserId?: string;
 }) {
   const isCardio = planExercise.exercise.is_cardio;
   const [expanded, setExpanded] = useState(false);
@@ -51,8 +53,8 @@ function PlanExerciseCard({
     workoutPlanExerciseId: planExercise.id,
     targetRepsMax: planExercise.target_reps_max,
   });
-  const updatePlanExercise = useUpdatePlanExercise();
-  const deletePlanExercise = useDeletePlanExercise();
+  const updatePlanExercise = useUpdatePlanExercise(targetUserId);
+  const deletePlanExercise = useDeletePlanExercise(targetUserId);
 
   async function handleSave() {
     if (isCardio) {
@@ -192,10 +194,13 @@ function PlanExerciseCard({
 }
 
 export default function PlanDayEditor() {
-  const { dayId } = useLocalSearchParams<{ dayId: string }>();
+  const { dayId, targetUserId } = useLocalSearchParams<{
+    dayId: string;
+    targetUserId?: string;
+  }>();
   const router = useRouter();
-  const activePlan = useActiveWorkoutPlan();
-  const swapOrder = useSwapPlanExerciseOrder();
+  const activePlan = useActiveWorkoutPlan(targetUserId);
+  const swapOrder = useSwapPlanExerciseOrder(targetUserId);
   const [sessionMinutes, setSessionMinutes] = useState('');
 
   if (activePlan.isLoading) {
@@ -252,6 +257,7 @@ export default function PlanDayEditor() {
               planExercise={planExercise}
               isFirst={index === 0}
               isLast={index === exercises.length - 1}
+              targetUserId={targetUserId}
               onMoveUp={() =>
                 swapOrder.mutate({
                   exerciseA: { id: planExercise.id, order: planExercise.exercise_order },
@@ -276,7 +282,12 @@ export default function PlanDayEditor() {
 
         <Button
           label="Add exercise"
-          onPress={() => router.push(`/(tabs)/workouts/plan/day/${dayId}/add-exercise`)}
+          onPress={() =>
+            router.push({
+              pathname: '/(tabs)/workouts/plan/day/[dayId]/add-exercise',
+              params: { dayId, ...(targetUserId ? { targetUserId } : {}) },
+            })
+          }
         />
       </ScrollView>
     </Screen>

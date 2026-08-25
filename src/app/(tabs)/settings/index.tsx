@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { useSession } from '@/context/session-context';
+import { usePendingInvitesReceived, useRespondToInvite } from '@/hooks/use-coach-clients';
 import { useProfile, useUpdateProfile } from '@/hooks/use-profile';
 import { requestNotificationPermission, sendTestNotification } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
@@ -32,6 +33,9 @@ export default function Settings() {
   const { session } = useSession();
   const profile = useProfile();
   const updateProfile = useUpdateProfile();
+  const invitesReceived = usePendingInvitesReceived();
+  const respondToInvite = useRespondToInvite();
+  const [respondingId, setRespondingId] = useState<string | null>(null);
 
   const [workoutReminderTime, setWorkoutReminderTime] = useState('18:00');
   const [timeError, setTimeError] = useState<string | null>(null);
@@ -82,6 +86,15 @@ export default function Settings() {
     }
   }
 
+  async function handleRespondToInvite(linkId: string, accept: boolean) {
+    setRespondingId(linkId);
+    try {
+      await respondToInvite.mutateAsync({ linkId, accept });
+    } finally {
+      setRespondingId(null);
+    }
+  }
+
   async function handleSendTestNotification() {
     setPermissionError(null);
     setTestSent(false);
@@ -119,6 +132,49 @@ export default function Settings() {
                   Edit meal generation, nutrition formula, and AI coach settings.
                 </Text>
               </Card>
+            ) : null}
+
+            {profile.data?.role === 'coach' ? (
+              <Card onPress={() => router.push('/(tabs)/settings/clients')}>
+                <Text className="text-base font-semibold text-text dark:text-text-dark">
+                  My Clients
+                </Text>
+                <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+                  Invite clients and assign them workout and meal plans.
+                </Text>
+              </Card>
+            ) : null}
+
+            {invitesReceived.data && invitesReceived.data.length > 0 ? (
+              <View className="gap-2">
+                <Text className="text-lg font-semibold text-text dark:text-text-dark">
+                  Coach invites
+                </Text>
+                {invitesReceived.data.map((invite) => (
+                  <Card key={invite.id}>
+                    <Text className="text-base text-text dark:text-text-dark">
+                      A coach wants to work with you.
+                    </Text>
+                    <View className="mt-2 flex-row gap-2">
+                      <View className="flex-1">
+                        <Button
+                          label="Decline"
+                          variant="secondary"
+                          onPress={() => handleRespondToInvite(invite.id, false)}
+                          loading={respondingId === invite.id}
+                        />
+                      </View>
+                      <View className="flex-1">
+                        <Button
+                          label="Accept"
+                          onPress={() => handleRespondToInvite(invite.id, true)}
+                          loading={respondingId === invite.id}
+                        />
+                      </View>
+                    </View>
+                  </Card>
+                ))}
+              </View>
             ) : null}
 
             <View className="gap-3">

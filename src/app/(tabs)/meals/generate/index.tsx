@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
@@ -15,10 +15,14 @@ const TIME_BUDGET_OPTIONS = [10, 15, 30, 45, 60] as const;
 
 type IngredientRow = { key: string; name: string; quantity: string };
 
+// targetUserId is only ever present when a coach reaches this screen from
+// a client's detail page (settings/clients/[clientId]) -- absent for the
+// normal self-use path, which behaves exactly as before.
 export default function GenerateIndex() {
   const router = useRouter();
-  const profile = useProfile();
-  const mealSlots = useMealSlots();
+  const { targetUserId } = useLocalSearchParams<{ targetUserId?: string }>();
+  const profile = useProfile(targetUserId);
+  const mealSlots = useMealSlots(targetUserId);
   const fridgeScan = useLatestReviewedFridgeScan();
 
   const [manualIngredients, setManualIngredients] = useState<IngredientRow[]>([]);
@@ -78,7 +82,10 @@ export default function GenerateIndex() {
 
     router.push({
       pathname: '/(tabs)/meals/generate/results',
-      params: { request: JSON.stringify(requestPayload) },
+      params: {
+        request: JSON.stringify(requestPayload),
+        ...(targetUserId ? { targetUserId } : {}),
+      },
     });
   }
 
@@ -139,27 +146,29 @@ export default function GenerateIndex() {
           ) : null}
         </View>
 
-        <View className="gap-2">
-          <Text className="text-sm font-medium text-text dark:text-text-dark">
-            From your fridge
-          </Text>
-          {fridgeScan.data?.reviewed_ingredients &&
-          (fridgeScan.data.reviewed_ingredients as unknown[]).length > 0 ? (
-            <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-              Using {(fridgeScan.data.reviewed_ingredients as unknown[]).length} ingredient(s) from
-              your last fridge scan.
+        {!targetUserId ? (
+          <View className="gap-2">
+            <Text className="text-sm font-medium text-text dark:text-text-dark">
+              From your fridge
             </Text>
-          ) : (
-            <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-              No reviewed fridge scan yet.
-            </Text>
-          )}
-          <Button
-            label="Scan your fridge"
-            variant="secondary"
-            onPress={() => router.push('/(tabs)/meals/generate/fridge-scan')}
-          />
-        </View>
+            {fridgeScan.data?.reviewed_ingredients &&
+            (fridgeScan.data.reviewed_ingredients as unknown[]).length > 0 ? (
+              <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+                Using {(fridgeScan.data.reviewed_ingredients as unknown[]).length} ingredient(s)
+                from your last fridge scan.
+              </Text>
+            ) : (
+              <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+                No reviewed fridge scan yet.
+              </Text>
+            )}
+            <Button
+              label="Scan your fridge"
+              variant="secondary"
+              onPress={() => router.push('/(tabs)/meals/generate/fridge-scan')}
+            />
+          </View>
+        ) : null}
 
         <View className="gap-2">
           <Text className="text-sm font-medium text-text dark:text-text-dark">Time budget</Text>

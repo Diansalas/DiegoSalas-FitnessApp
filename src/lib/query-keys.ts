@@ -49,4 +49,8 @@ export const queryKeys = {
   checkinContext: (planId: string) => ['ai-coach-checkin-context', planId] as const,
   appSetting: (key: string) => ['app-settings', key] as const,
   appSettingHistory: (key: string) => ['app-settings', key, 'history'] as const,
+  myClients: (coachId: string) => ['coach-clients', 'mine', coachId] as const,
+  invitesSent: (coachId: string) => ['coach-clients', 'sent', coachId] as const,
+  invitesReceived: (clientId: string) => ['coach-clients', 'received', clientId] as const,
+  allProfiles: () => ['admin', 'all-profiles'] as const,
 };

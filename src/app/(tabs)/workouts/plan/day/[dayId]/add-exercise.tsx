@@ -27,13 +27,16 @@ const MUSCLE_GROUPS = [
 ];
 
 export default function AddPlanExercise() {
-  const { dayId } = useLocalSearchParams<{ dayId: string }>();
+  const { dayId, targetUserId } = useLocalSearchParams<{
+    dayId: string;
+    targetUserId?: string;
+  }>();
   const router = useRouter();
-  const activePlan = useActiveWorkoutPlan();
+  const activePlan = useActiveWorkoutPlan(targetUserId);
   const [isCardio, setIsCardio] = useState(false);
   const [muscleGroup, setMuscleGroup] = useState<string | undefined>(undefined);
   const exercises = useExercises({ muscleGroup: isCardio ? undefined : muscleGroup, isCardio });
-  const addPlanExercise = useAddPlanExercise();
+  const addPlanExercise = useAddPlanExercise(targetUserId);
 
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [sets, setSets] = useState('3');

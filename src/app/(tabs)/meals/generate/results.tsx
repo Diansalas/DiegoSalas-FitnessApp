@@ -46,10 +46,13 @@ const MATCH_VARIANT: Record<MatchQuality, 'success' | 'info' | 'warning'> = {
 
 export default function GenerateResults() {
   const router = useRouter();
-  const { request } = useLocalSearchParams<{ request: string }>();
-  const createRecipe = useCreateRecipe();
-  const ensureTodayMealPlanDay = useEnsureTodayMealPlanDay();
-  const upsertMealPlanEntry = useUpsertMealPlanEntry();
+  const { request, targetUserId } = useLocalSearchParams<{
+    request: string;
+    targetUserId?: string;
+  }>();
+  const createRecipe = useCreateRecipe(targetUserId);
+  const ensureTodayMealPlanDay = useEnsureTodayMealPlanDay(targetUserId);
+  const upsertMealPlanEntry = useUpsertMealPlanEntry(targetUserId);
 
   const [requestPayload] = useState(() => JSON.parse(request));
   const [meals, setMeals] = useState<GeneratedMeal[] | null>(null);
@@ -132,7 +135,11 @@ export default function GenerateResults() {
         });
       }
 
-      router.replace('/(tabs)/meals');
+      if (targetUserId) {
+        router.replace(`/(tabs)/settings/clients/${targetUserId}`);
+      } else {
+        router.replace('/(tabs)/meals');
+      }
     } catch {
       setError("Couldn't save your meal plan. Please try again.");
     } finally {
@@ -164,7 +171,9 @@ export default function GenerateResults() {
   return (
     <Screen>
       <ScrollView contentContainerClassName="gap-4 pb-8" showsVerticalScrollIndicator={false}>
-        <Text className="text-2xl font-bold text-text dark:text-text-dark">Today&apos;s meals</Text>
+        <Text className="text-2xl font-bold text-text dark:text-text-dark">
+          {targetUserId ? "Client's meals" : "Today's meals"}
+        </Text>
 
         {error ? <Text className="text-sm text-danger dark:text-danger-dark">{error}</Text> : null}
 

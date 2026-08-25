@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
@@ -10,9 +10,13 @@ import { useActiveWorkoutPlan } from '@/hooks/use-workout-plan';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+// targetUserId is only present when a coach reaches this screen from a
+// client's detail page -- absent for the normal self-use path.
 export default function PlanOverview() {
   const router = useRouter();
-  const activePlan = useActiveWorkoutPlan();
+  const { targetUserId } = useLocalSearchParams<{ targetUserId?: string }>();
+  const activePlan = useActiveWorkoutPlan(targetUserId);
+  const extraParams = targetUserId ? { targetUserId } : {};
 
   return (
     <Screen>
@@ -26,7 +30,9 @@ export default function PlanOverview() {
             title="No active plan yet"
             message="Build a weekly plan to get started."
             actionLabel="Build a plan"
-            onAction={() => router.push('/(tabs)/workouts/plan/new')}
+            onAction={() =>
+              router.push({ pathname: '/(tabs)/workouts/plan/new', params: extraParams })
+            }
           />
         ) : (
           <>
@@ -44,7 +50,12 @@ export default function PlanOverview() {
               {activePlan.data.workout_plan_days.map((day) => (
                 <Card
                   key={day.id}
-                  onPress={() => router.push(`/(tabs)/workouts/plan/day/${day.id}`)}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/(tabs)/workouts/plan/day/[dayId]',
+                      params: { dayId: day.id, ...extraParams },
+                    })
+                  }
                 >
                   <Text className="text-base font-semibold text-text dark:text-text-dark">
                     {day.label}
@@ -60,7 +71,9 @@ export default function PlanOverview() {
             <Button
               label="Start a new plan"
               variant="secondary"
-              onPress={() => router.push('/(tabs)/workouts/plan/new')}
+              onPress={() =>
+                router.push({ pathname: '/(tabs)/workouts/plan/new', params: extraParams })
+              }
             />
           </>
         )}

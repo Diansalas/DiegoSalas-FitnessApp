@@ -43,10 +43,12 @@ export function useTodayMealPlan() {
 }
 
 // Get-or-create today's meal_plan_days row. Called right before writing
-// entries into it (generation results, manual "assign to today").
-export function useEnsureTodayMealPlanDay() {
+// entries into it (generation results, manual "assign to today"). Optional
+// targetUserId defaults to the caller's own id -- lets a coach assign a
+// meal plan to a client (see src/app/(tabs)/settings/clients/*).
+export function useEnsureTodayMealPlanDay(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
 
   return useMutation({
     mutationFn: async () => {
@@ -62,9 +64,9 @@ export function useEnsureTodayMealPlanDay() {
   });
 }
 
-export function useUpsertMealPlanEntry() {
+export function useUpsertMealPlanEntry(targetUserId?: string) {
   const { session } = useSession();
-  const userId = session?.user.id;
+  const userId = targetUserId ?? session?.user.id;
   const queryClient = useQueryClient();
 
   return useMutation({

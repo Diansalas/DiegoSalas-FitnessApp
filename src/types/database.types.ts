@@ -158,6 +158,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      coach_client_links: {
+        Row: {
+          client_email: string;
+          client_id: string;
+          coach_id: string;
+          created_at: string;
+          id: string;
+          invited_at: string;
+          responded_at: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          client_email: string;
+          client_id: string;
+          coach_id: string;
+          created_at?: string;
+          id?: string;
+          invited_at?: string;
+          responded_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          client_email?: string;
+          client_id?: string;
+          coach_id?: string;
+          created_at?: string;
+          id?: string;
+          invited_at?: string;
+          responded_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       exercise_logs: {
         Row: {
           created_at: string;
@@ -505,6 +541,7 @@ export type Database = {
           diet_stage: string | null;
           dietary_restrictions: string[];
           display_name: string | null;
+          email: string;
           fat_g_target: number | null;
           goal: string | null;
           height_cm: number | null;
@@ -533,6 +570,7 @@ export type Database = {
           diet_stage?: string | null;
           dietary_restrictions?: string[];
           display_name?: string | null;
+          email: string;
           fat_g_target?: number | null;
           goal?: string | null;
           height_cm?: number | null;
@@ -561,6 +599,7 @@ export type Database = {
           diet_stage?: string | null;
           dietary_restrictions?: string[];
           display_name?: string | null;
+          email?: string;
           fat_g_target?: number | null;
           goal?: string | null;
           height_cm?: number | null;
@@ -923,6 +962,7 @@ export type Database = {
     };
     Functions: {
       is_admin: { Args: never; Returns: boolean };
+      is_coach_of: { Args: { target_client_id: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;
