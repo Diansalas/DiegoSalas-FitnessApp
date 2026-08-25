@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Share, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -18,6 +18,7 @@ export default function MyClients() {
 
   const [email, setEmail] = useState('');
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [noAccountEmail, setNoAccountEmail] = useState<string | null>(null);
   const [inviteSent, setInviteSent] = useState(false);
 
   const loading = clients.isLoading || invitesSent.isLoading;
@@ -25,18 +26,31 @@ export default function MyClients() {
 
   async function handleInvite() {
     setInviteError(null);
+    setNoAccountEmail(null);
     setInviteSent(false);
-    if (!email.trim()) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
       setInviteError('Enter a client email.');
       return;
     }
     try {
-      await inviteClient.mutateAsync(email.trim());
+      await inviteClient.mutateAsync(trimmedEmail);
       setEmail('');
       setInviteSent(true);
     } catch (err) {
-      setInviteError(err instanceof Error ? err.message : "Couldn't send that invite.");
+      const message = err instanceof Error ? err.message : "Couldn't send that invite.";
+      setInviteError(message);
+      if (message.startsWith('No account found for')) {
+        setNoAccountEmail(trimmedEmail);
+      }
     }
+  }
+
+  async function handleShareSignUpInvite() {
+    if (!noAccountEmail) return;
+    await Share.share({
+      message: `I'd like to add you as a client in my fitness app. Download it and sign up with this email address (${noAccountEmail}) -- once you're signed up, I'll be able to send you meal and workout plans.`,
+    });
   }
 
   return (
@@ -61,6 +75,13 @@ export default function MyClients() {
           </View>
           {inviteError ? (
             <Text className="text-sm text-danger dark:text-danger-dark">{inviteError}</Text>
+          ) : null}
+          {noAccountEmail ? (
+            <Button
+              label="Share a sign-up invite"
+              variant="secondary"
+              onPress={handleShareSignUpInvite}
+            />
           ) : null}
           {inviteSent ? (
             <Text className="text-sm text-success dark:text-success-dark">

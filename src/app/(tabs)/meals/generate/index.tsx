@@ -12,6 +12,7 @@ import { useMealSlots } from '@/hooks/use-meal-slots';
 import { useProfile } from '@/hooks/use-profile';
 
 const TIME_BUDGET_OPTIONS = [10, 15, 30, 45, 60] as const;
+const UNIT_OPTIONS = ['g', 'kg', 'lb', 'oz', 'ml', 'L', 'portions', 'pieces'] as const;
 
 type IngredientRow = { key: string; name: string; quantity: string };
 
@@ -28,13 +29,16 @@ export default function GenerateIndex() {
   const [manualIngredients, setManualIngredients] = useState<IngredientRow[]>([]);
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
+  const [unit, setUnit] = useState<(typeof UNIT_OPTIONS)[number]>('g');
   const [timeBudget, setTimeBudget] = useState<(typeof TIME_BUDGET_OPTIONS)[number]>(30);
+  const [formError, setFormError] = useState<string | null>(null);
 
   function addIngredient() {
     if (!name.trim()) return;
+    const combinedQuantity = quantity.trim() ? `${quantity.trim()} ${unit}` : '';
     setManualIngredients((current) => [
       ...current,
-      { key: `${Date.now()}`, name: name.trim(), quantity: quantity.trim() },
+      { key: `${Date.now()}`, name: name.trim(), quantity: combinedQuantity },
     ]);
     setName('');
     setQuantity('');
@@ -45,7 +49,23 @@ export default function GenerateIndex() {
   }
 
   function handleGenerate() {
-    if (!profile.data?.calorie_target || !mealSlots.data?.length) return;
+    setFormError(null);
+    if (!profile.data?.calorie_target) {
+      setFormError(
+        targetUserId
+          ? "This client hasn't set up their nutrition targets yet. Ask them to open Meals > Targets first."
+          : 'Set up your nutrition targets first, in Meals > Targets.',
+      );
+      return;
+    }
+    if (!mealSlots.data?.length) {
+      setFormError(
+        targetUserId
+          ? "This client hasn't set up meal times yet. Ask them to open Meals > Meal Times first."
+          : 'Add at least one meal time first, in Meals > Meal Times.',
+      );
+      return;
+    }
 
     const slots = mealSlots.data;
     const evenShare = 100 / slots.length;
@@ -128,10 +148,26 @@ export default function GenerateIndex() {
             <View className="flex-1">
               <TextField label="" value={name} onChangeText={setName} placeholder="Ingredient" />
             </View>
-            <View className="flex-1">
-              <TextField label="" value={quantity} onChangeText={setQuantity} placeholder="Qty" />
+            <View className="w-20">
+              <TextField
+                label=""
+                value={quantity}
+                onChangeText={setQuantity}
+                placeholder="Qty"
+                keyboardType="numeric"
+              />
             </View>
             <Button label="Add" variant="secondary" onPress={addIngredient} />
+          </View>
+          <View className="flex-row flex-wrap gap-2">
+            {UNIT_OPTIONS.map((option) => (
+              <Chip
+                key={option}
+                label={option}
+                variant={unit === option ? 'selected' : 'default'}
+                onPress={() => setUnit(option)}
+              />
+            ))}
           </View>
           {manualIngredients.length > 0 ? (
             <View className="flex-row flex-wrap gap-2">
@@ -184,6 +220,9 @@ export default function GenerateIndex() {
           </View>
         </View>
 
+        {formError ? (
+          <Text className="text-sm text-danger dark:text-danger-dark">{formError}</Text>
+        ) : null}
         <Button label="Generate" onPress={handleGenerate} />
       </ScrollView>
     </Screen>
