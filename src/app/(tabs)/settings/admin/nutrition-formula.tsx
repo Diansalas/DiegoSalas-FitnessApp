@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SettingHistory } from '@/components/admin/setting-history';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import {
@@ -45,6 +46,7 @@ export default function NutritionFormulaAdmin() {
   const [form, setForm] = useState<NutritionFormulaDefaults>(DEFAULT_NUTRITION_FORMULA);
   const [confirming, setConfirming] = useState(false);
   const [revertingId, setRevertingId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (setting.data) setForm(setting.data.value);
@@ -62,12 +64,17 @@ export default function NutritionFormulaAdmin() {
   }
 
   async function handleConfirmSave() {
-    await update.mutateAsync({
-      value: form,
-      description: setting.data?.description ?? 'Nutrition formula constants.',
-      currentRowId: setting.data?.id ?? null,
-    });
-    setConfirming(false);
+    setSaveError(null);
+    try {
+      await update.mutateAsync({
+        value: form,
+        description: setting.data?.description ?? 'Nutrition formula constants.',
+        currentRowId: setting.data?.id ?? null,
+      });
+      setConfirming(false);
+    } catch {
+      setSaveError("Couldn't save. Please try again.");
+    }
   }
 
   const canPreview =
@@ -95,6 +102,17 @@ export default function NutritionFormulaAdmin() {
     return (
       <Screen>
         <ActivityIndicator />
+      </Screen>
+    );
+  }
+
+  if (setting.error) {
+    return (
+      <Screen>
+        <ErrorState
+          message="Couldn't load nutrition formula settings."
+          onRetry={() => setting.refetch()}
+        />
       </Screen>
     );
   }
@@ -202,6 +220,10 @@ export default function NutritionFormulaAdmin() {
           </Text>
         </View>
 
+        {saveError ? (
+          <Text className="text-sm text-danger dark:text-danger-dark">{saveError}</Text>
+        ) : null}
+
         {confirming ? (
           <Card>
             <Text className="text-sm font-semibold text-text dark:text-text-dark">
@@ -234,12 +256,15 @@ export default function NutritionFormulaAdmin() {
             const entry = history.data?.find((e) => e.id === entryId);
             if (!entry) return;
             setRevertingId(entryId);
+            setSaveError(null);
             try {
               await revert.mutateAsync({
                 historicalValue: entry.value,
                 historicalDescription: entry.description,
                 currentRowId: setting.data?.id ?? null,
               });
+            } catch {
+              setSaveError("Couldn't revert. Please try again.");
             } finally {
               setRevertingId(null);
             }

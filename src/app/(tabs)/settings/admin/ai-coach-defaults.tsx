@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { SettingHistory } from '@/components/admin/setting-history';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import {
@@ -32,6 +33,7 @@ export default function AICoachDefaultsAdmin() {
     AI_COACH_PROGRAMMING_DEFAULTS_FALLBACK,
   );
   const [revertingId, setRevertingId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (setting.data) setForm(setting.data.value);
@@ -55,17 +57,30 @@ export default function AICoachDefaultsAdmin() {
   }
 
   async function handleSave() {
-    await update.mutateAsync({
-      value: form,
-      description: setting.data?.description ?? 'AI coach programming parameters.',
-      currentRowId: setting.data?.id ?? null,
-    });
+    setSaveError(null);
+    try {
+      await update.mutateAsync({
+        value: form,
+        description: setting.data?.description ?? 'AI coach programming parameters.',
+        currentRowId: setting.data?.id ?? null,
+      });
+    } catch {
+      setSaveError("Couldn't save. Please try again.");
+    }
   }
 
   if (setting.isLoading) {
     return (
       <Screen>
         <ActivityIndicator />
+      </Screen>
+    );
+  }
+
+  if (setting.error) {
+    return (
+      <Screen>
+        <ErrorState message="Couldn't load AI coach settings." onRetry={() => setting.refetch()} />
       </Screen>
     );
   }
@@ -180,6 +195,9 @@ export default function AICoachDefaultsAdmin() {
           </Text>
         </View>
 
+        {saveError ? (
+          <Text className="text-sm text-danger dark:text-danger-dark">{saveError}</Text>
+        ) : null}
         <Button label="Save" onPress={handleSave} loading={update.isPending} />
 
         <SettingHistory
@@ -189,12 +207,15 @@ export default function AICoachDefaultsAdmin() {
             const entry = history.data?.find((e) => e.id === entryId);
             if (!entry) return;
             setRevertingId(entryId);
+            setSaveError(null);
             try {
               await revert.mutateAsync({
                 historicalValue: entry.value,
                 historicalDescription: entry.description,
                 currentRowId: setting.data?.id ?? null,
               });
+            } catch {
+              setSaveError("Couldn't revert. Please try again.");
             } finally {
               setRevertingId(null);
             }

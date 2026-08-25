@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
@@ -145,6 +146,8 @@ export default function AddPlanExercise() {
           <ActivityIndicator />
         ) : exercises.error ? (
           <ErrorState message="Couldn't load exercises." onRetry={() => exercises.refetch()} />
+        ) : exercises.data && exercises.data.length === 0 ? (
+          <EmptyState title="No exercises match" message="Try a different muscle group filter." />
         ) : (
           <View className="gap-3">
             {exercises.data?.map((exercise) => (

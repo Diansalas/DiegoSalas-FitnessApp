@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { useSession } from '@/context/session-context';
 import { useProfile } from '@/hooks/use-profile';
@@ -22,7 +23,11 @@ export default function Settings() {
         </Text>
       </View>
 
-      {profile.data?.role === 'admin' ? (
+      {profile.isLoading ? (
+        <ActivityIndicator />
+      ) : profile.error ? (
+        <ErrorState message="Couldn't load your profile." onRetry={() => profile.refetch()} />
+      ) : profile.data?.role === 'admin' ? (
         <Card onPress={() => router.push('/(tabs)/settings/admin')}>
           <Text className="text-base font-semibold text-text dark:text-text-dark">Back Office</Text>
           <Text className="text-sm text-text-muted dark:text-text-muted-dark">

@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { ErrorState } from '@/components/ui/error-state';
 import { NumberStepper } from '@/components/ui/number-stepper';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
@@ -111,6 +112,22 @@ export default function CoachOnboarding() {
   }
 
   const saving = upsertProfile.isPending || logMeasurement.isPending;
+
+  if (profile.isLoading) {
+    return (
+      <Screen>
+        <ActivityIndicator />
+      </Screen>
+    );
+  }
+
+  if (profile.error) {
+    return (
+      <Screen>
+        <ErrorState message="Couldn't load your coach profile." onRetry={() => profile.refetch()} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen>

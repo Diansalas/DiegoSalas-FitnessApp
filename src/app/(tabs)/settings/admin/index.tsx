@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, Text } from 'react-native';
+import { ActivityIndicator, ScrollView, Text } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
@@ -28,13 +28,26 @@ export default function AdminIndex() {
   const router = useRouter();
   const profile = useProfile();
 
-  // Server-side enforcement is the existing is_admin() RLS check on
-  // app_settings writes -- this is the client-side belt-and-suspenders
-  // companion (the nav entry to get here is already hidden for non-admins).
-  if (profile.data && profile.data.role !== 'admin') {
+  if (profile.isLoading) {
     return (
       <Screen>
-        <ErrorState message="Admins only." />
+        <ActivityIndicator />
+      </Screen>
+    );
+  }
+
+  // Fail closed: a query error must gate the same as "not an admin", never
+  // fall through to showing admin content. Server-side enforcement is the
+  // existing is_admin() RLS check on app_settings writes -- this is the
+  // client-side belt-and-suspenders companion (the nav entry to get here is
+  // already hidden for non-admins).
+  if (profile.error || profile.data?.role !== 'admin') {
+    return (
+      <Screen>
+        <ErrorState
+          message={profile.error ? "Couldn't load your profile." : 'Admins only.'}
+          onRetry={profile.error ? () => profile.refetch() : undefined}
+        />
       </Screen>
     );
   }

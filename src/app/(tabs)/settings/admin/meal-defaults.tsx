@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, Switch, Text, View } from 'react-native'
 import { SettingHistory } from '@/components/admin/setting-history';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import {
@@ -47,6 +48,8 @@ export default function MealDefaultsAdmin() {
 
   const [revertingHealthyId, setRevertingHealthyId] = useState<string | null>(null);
   const [revertingMatchingId, setRevertingMatchingId] = useState<string | null>(null);
+  const [healthyError, setHealthyError] = useState<string | null>(null);
+  const [matchingError, setMatchingError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!healthy.data) return;
@@ -69,33 +72,58 @@ export default function MealDefaultsAdmin() {
   }
 
   async function handleSaveHealthy() {
-    await updateHealthy.mutateAsync({
-      value: {
-        max_added_sugar_g_per_serving: Number(maxSugar),
-        deep_fry_disallowed: deepFryDisallowed,
-        min_veg_fruit_components: Number(minVegFruit),
-      },
-      description: healthy.data?.description ?? 'Meal-generation "healthy" thresholds.',
-      currentRowId: healthy.data?.id ?? null,
-    });
+    setHealthyError(null);
+    try {
+      await updateHealthy.mutateAsync({
+        value: {
+          max_added_sugar_g_per_serving: Number(maxSugar),
+          deep_fry_disallowed: deepFryDisallowed,
+          min_veg_fruit_components: Number(minVegFruit),
+        },
+        description: healthy.data?.description ?? 'Meal-generation "healthy" thresholds.',
+        currentRowId: healthy.data?.id ?? null,
+      });
+    } catch {
+      setHealthyError("Couldn't save. Please try again.");
+    }
   }
 
   async function handleSaveMatching() {
-    await updateMatching.mutateAsync({
-      value: {
-        min_available_ingredient_pct: Number(minMatchPct),
-        max_missing_non_staple_ingredients: Number(maxMissing),
-        default_pantry_staples: staples,
-      },
-      description: matching.data?.description ?? 'Meal-generation ingredient-matching thresholds.',
-      currentRowId: matching.data?.id ?? null,
-    });
+    setMatchingError(null);
+    try {
+      await updateMatching.mutateAsync({
+        value: {
+          min_available_ingredient_pct: Number(minMatchPct),
+          max_missing_non_staple_ingredients: Number(maxMissing),
+          default_pantry_staples: staples,
+        },
+        description:
+          matching.data?.description ?? 'Meal-generation ingredient-matching thresholds.',
+        currentRowId: matching.data?.id ?? null,
+      });
+    } catch {
+      setMatchingError("Couldn't save. Please try again.");
+    }
   }
 
   if (healthy.isLoading || matching.isLoading) {
     return (
       <Screen>
         <ActivityIndicator />
+      </Screen>
+    );
+  }
+
+  if (healthy.error || matching.error) {
+    return (
+      <Screen>
+        <ErrorState
+          message="Couldn't load meal generation settings."
+          onRetry={() => {
+            healthy.refetch();
+            matching.refetch();
+          }}
+        />
       </Screen>
     );
   }
@@ -139,6 +167,9 @@ export default function MealDefaultsAdmin() {
             where the meal type reasonably allows it.
           </Text>
 
+          {healthyError ? (
+            <Text className="text-sm text-danger dark:text-danger-dark">{healthyError}</Text>
+          ) : null}
           <Button label="Save" onPress={handleSaveHealthy} loading={updateHealthy.isPending} />
         </View>
 
@@ -149,12 +180,15 @@ export default function MealDefaultsAdmin() {
             const entry = healthyHistory.data?.find((e) => e.id === entryId);
             if (!entry) return;
             setRevertingHealthyId(entryId);
+            setHealthyError(null);
             try {
               await revertHealthy.mutateAsync({
                 historicalValue: entry.value,
                 historicalDescription: entry.description,
                 currentRowId: healthy.data?.id ?? null,
               });
+            } catch {
+              setHealthyError("Couldn't revert. Please try again.");
             } finally {
               setRevertingHealthyId(null);
             }
@@ -212,6 +246,9 @@ export default function MealDefaultsAdmin() {
             ))}
           </View>
 
+          {matchingError ? (
+            <Text className="text-sm text-danger dark:text-danger-dark">{matchingError}</Text>
+          ) : null}
           <Button label="Save" onPress={handleSaveMatching} loading={updateMatching.isPending} />
         </View>
 
@@ -222,12 +259,15 @@ export default function MealDefaultsAdmin() {
             const entry = matchingHistory.data?.find((e) => e.id === entryId);
             if (!entry) return;
             setRevertingMatchingId(entryId);
+            setMatchingError(null);
             try {
               await revertMatching.mutateAsync({
                 historicalValue: entry.value,
                 historicalDescription: entry.description,
                 currentRowId: matching.data?.id ?? null,
               });
+            } catch {
+              setMatchingError("Couldn't revert. Please try again.");
             } finally {
               setRevertingMatchingId(null);
             }
