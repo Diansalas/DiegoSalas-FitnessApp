@@ -109,51 +109,62 @@ type GeneratedExercise = {
 };
 type GeneratedDay = { exercises: GeneratedExercise[] };
 
+type AvailableExercise = { id: string; name: string };
+
 // Post-hoc safety net: bounds every numeric field to a plausible
-// strength-training range and fixes an inverted rep range, regardless of
-// what the model actually returned. This is what previously produced an
-// empty exercise list or a set count in the thousands when the AI didn't
-// have enough exercise variety to hit the volume landmarks honestly.
-function clampGeneratedDays(days: GeneratedDay[]): GeneratedDay[] {
-  return days.map((day) => ({
-    exercises: day.exercises.map((exercise, index) => {
-      const repsMin = clamp(exercise.target_reps_min, 1, MAX_REPS);
-      const repsMax = clamp(exercise.target_reps_max, 1, MAX_REPS);
-      return {
-        ...exercise,
-        exercise_order: index + 1,
-        target_sets: clamp(exercise.target_sets, 1, MAX_SETS),
-        target_reps_min: Math.min(repsMin, repsMax),
-        target_reps_max: Math.max(repsMin, repsMax),
-        target_rest_seconds: clamp(exercise.target_rest_seconds, 0, MAX_REST_SECONDS),
-      };
-    }),
-  }));
+// strength-training range, fixes an inverted rep range, and fills any day
+// the model left empty with a fallback exercise (round-robin from the
+// available pool) rather than shipping a visibly blank day -- the schema no
+// longer guarantees a non-empty list (see buildResponseSchema), so this is
+// the backstop instead.
+function clampGeneratedDays(
+  days: GeneratedDay[],
+  availableExercises: AvailableExercise[],
+): GeneratedDay[] {
+  return days.map((day, dayIndex) => {
+    const exercises =
+      day.exercises.length > 0
+        ? day.exercises
+        : [
+            {
+              exercise_id: availableExercises[dayIndex % availableExercises.length].id,
+              exercise_name: availableExercises[dayIndex % availableExercises.length].name,
+              exercise_order: 1,
+              target_sets: 3,
+              target_reps_min: 8,
+              target_reps_max: 12,
+              target_rest_seconds: 90,
+            },
+          ];
+    return {
+      exercises: exercises.map((exercise, index) => {
+        const repsMin = clamp(exercise.target_reps_min, 1, MAX_REPS);
+        const repsMax = clamp(exercise.target_reps_max, 1, MAX_REPS);
+        return {
+          ...exercise,
+          exercise_order: index + 1,
+          target_sets: clamp(exercise.target_sets, 1, MAX_SETS),
+          target_reps_min: Math.min(repsMin, repsMax),
+          target_reps_max: Math.max(repsMin, repsMax),
+          target_rest_seconds: clamp(exercise.target_rest_seconds, 0, MAX_REST_SECONDS),
+        };
+      }),
+    };
+  });
 }
 
-// Same session-length -> exercise-count heuristic as src/lib/workout-plan.ts
-// (this Deno function can't import client code), used only to bound how
-// many exercises a single day can legally contain -- not a hard target, the
-// system prompt still drives the model's actual choice within this range.
-function estimateExerciseCountRange(
-  sessionLengthMinutes: number,
-  defaults: AICoachDefaults,
-): { min: number; max: number } {
-  const usableMinutes = Math.max(0, sessionLengthMinutes - defaults.session_length_buffer_minutes);
-  const estimate = Math.max(1, Math.round(usableMinutes / defaults.minutes_per_exercise));
-  return { min: Math.max(1, estimate - 2), max: estimate + 2 };
-}
-
-function buildResponseSchema(
-  daysPerWeek: number,
-  sessionLengthMinutes: number,
-  exerciseIds: string[],
-  defaults: AICoachDefaults,
-) {
-  const { min: minExercisesPerDay, max: maxExercisesPerDay } = estimateExerciseCountRange(
-    sessionLengthMinutes,
-    defaults,
-  );
+// NOTE: deliberately no minItems/maxItems on the inner "exercises" array --
+// only the identical construct on the outer "days" array has ever been part
+// of an actual successful Gemini call. This one was added alongside the
+// `maximum` keyword that caused a confirmed hard 400, was never itself
+// verified working (quota ran out before a real test), and a second 400
+// with the exact same generic "invalid argument" message showed up after
+// removing only `maximum`. Rather than guess again, this drops back to the
+// smallest schema that has a proven-successful precedent; a non-empty,
+// session-length-appropriate exercise list per day is enforced by the
+// prompt instead (buildProgrammingRules below), same as every other
+// judgment call the model already has to make.
+function buildResponseSchema(daysPerWeek: number, exerciseIds: string[]) {
   return {
     type: 'object',
     required: ['split_type', 'adjustment_type', 'reasoning', 'days'],
@@ -171,8 +182,6 @@ function buildResponseSchema(
           properties: {
             exercises: {
               type: 'array',
-              minItems: Math.min(minExercisesPerDay, exerciseIds.length),
-              maxItems: Math.min(maxExercisesPerDay, exerciseIds.length),
               items: {
                 type: 'object',
                 required: [
@@ -328,12 +337,7 @@ ${ctx.weight_trend ? `Weight trend: ${ctx.weight_trend.previous_kg}kg -> ${ctx.w
     const result = (await callAIProvider({
       prompt: userPrompt,
       systemInstruction,
-      responseSchema: buildResponseSchema(
-        body.training_days_per_week,
-        body.session_length_minutes,
-        exerciseIds,
-        aiCoachDefaults,
-      ),
+      responseSchema: buildResponseSchema(body.training_days_per_week, exerciseIds),
     })) as {
       split_type: SplitType;
       adjustment_type: string;
@@ -342,7 +346,11 @@ ${ctx.weight_trend ? `Weight trend: ${ctx.weight_trend.previous_kg}kg -> ${ctx.w
     };
 
     return new Response(
-      JSON.stringify({ ok: true, ...result, days: clampGeneratedDays(result.days) }),
+      JSON.stringify({
+        ok: true,
+        ...result,
+        days: clampGeneratedDays(result.days, availableExercises),
+      }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
   } catch (error) {
