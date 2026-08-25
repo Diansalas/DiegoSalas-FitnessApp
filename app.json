@@ -40,6 +40,12 @@
           "photosPermission": "Allow $(PRODUCT_NAME) to access your photos to add recipe images and scan your fridge.",
           "cameraPermission": "Allow $(PRODUCT_NAME) to use your camera to scan your fridge and capture recipe photos."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#2563eb"
+        }
       ]
     ],
     "experiments": {

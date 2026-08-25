@@ -43,8 +43,9 @@ export default function AddSessionExercise() {
   const [distanceKmText, setDistanceKmText] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  async function handleLogSet() {
-    if (!selectedExerciseId) return;
+  function handleLogSet() {
+    const selectedExercise = exercises.data?.find((exercise) => exercise.id === selectedExerciseId);
+    if (!selectedExercise) return;
     setFormError(null);
 
     if (isCardio) {
@@ -53,9 +54,9 @@ export default function AddSessionExercise() {
         setFormError('Enter a valid duration.');
         return;
       }
-      await logSet.mutateAsync({
+      logSet.mutate({
         workoutSessionId: sessionId!,
-        exerciseId: selectedExerciseId,
+        exercise: selectedExercise,
         workoutPlanExerciseId: null,
         setNumber: 1,
         durationSeconds: Math.round(durationMinutes * 60),
@@ -67,9 +68,9 @@ export default function AddSessionExercise() {
         setFormError('Enter a valid weight.');
         return;
       }
-      await logSet.mutateAsync({
+      logSet.mutate({
         workoutSessionId: sessionId!,
-        exerciseId: selectedExerciseId,
+        exercise: selectedExercise,
         workoutPlanExerciseId: null,
         setNumber: 1,
         reps,

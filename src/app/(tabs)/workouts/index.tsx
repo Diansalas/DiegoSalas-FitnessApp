@@ -19,9 +19,9 @@ export default function WorkoutsHub() {
   const loading = activePlan.isLoading || todaysSession.isLoading;
   const error = activePlan.error ?? todaysSession.error;
 
-  async function handleStartSession(workoutPlanDayId: string | null) {
-    const created = await startSession.mutateAsync(workoutPlanDayId);
-    router.push(`/(tabs)/workouts/session/${created.id}`);
+  function handleStartSession(workoutPlanDayId: string | null) {
+    const sessionId = startSession.start(workoutPlanDayId);
+    router.push(`/(tabs)/workouts/session/${sessionId}`);
   }
 
   const todayDow = getISODayOfWeek();

@@ -509,6 +509,7 @@ export type Database = {
           goal: string | null;
           height_cm: number | null;
           id: string;
+          meal_reminders_enabled: boolean;
           nutrition_calculated_at: string | null;
           pantry_staples: Json | null;
           protein_g_target: number | null;
@@ -517,6 +518,8 @@ export type Database = {
           tdee: number | null;
           units: string;
           updated_at: string;
+          workout_reminder_time: string;
+          workout_reminders_enabled: boolean;
         };
         Insert: {
           activity_level?: string | null;
@@ -534,6 +537,7 @@ export type Database = {
           goal?: string | null;
           height_cm?: number | null;
           id: string;
+          meal_reminders_enabled?: boolean;
           nutrition_calculated_at?: string | null;
           pantry_staples?: Json | null;
           protein_g_target?: number | null;
@@ -542,6 +546,8 @@ export type Database = {
           tdee?: number | null;
           units?: string;
           updated_at?: string;
+          workout_reminder_time?: string;
+          workout_reminders_enabled?: boolean;
         };
         Update: {
           activity_level?: string | null;
@@ -559,6 +565,7 @@ export type Database = {
           goal?: string | null;
           height_cm?: number | null;
           id?: string;
+          meal_reminders_enabled?: boolean;
           nutrition_calculated_at?: string | null;
           pantry_staples?: Json | null;
           protein_g_target?: number | null;
@@ -567,6 +574,8 @@ export type Database = {
           tdee?: number | null;
           units?: string;
           updated_at?: string;
+          workout_reminder_time?: string;
+          workout_reminders_enabled?: boolean;
         };
         Relationships: [];
       };

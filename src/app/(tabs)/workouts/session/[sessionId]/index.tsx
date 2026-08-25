@@ -98,15 +98,13 @@ function CardioLogFields({
 
 function SessionExerciseCard({
   sessionId,
-  exerciseId,
-  exerciseName,
+  exercise,
   isCardio,
   planExercise,
   logs,
 }: {
   sessionId: string;
-  exerciseId: string;
-  exerciseName: string;
+  exercise: Tables<'exercises'>;
   isCardio: boolean;
   planExercise: PlanExercise | null;
   logs: ExerciseLog[];
@@ -133,7 +131,7 @@ function SessionExerciseCard({
   const [justLogged, setJustLogged] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  async function handleLogSet() {
+  function handleLogSet() {
     setFormError(null);
 
     if (isCardio) {
@@ -142,9 +140,9 @@ function SessionExerciseCard({
         setFormError('Enter a valid duration.');
         return;
       }
-      await logSet.mutateAsync({
+      logSet.mutate({
         workoutSessionId: sessionId,
-        exerciseId,
+        exercise,
         workoutPlanExerciseId: planExercise?.id ?? null,
         setNumber: logs.length + 1,
         durationSeconds: Math.round(durationMinutes * 60),
@@ -156,9 +154,9 @@ function SessionExerciseCard({
         setFormError('Enter a valid weight.');
         return;
       }
-      await logSet.mutateAsync({
+      logSet.mutate({
         workoutSessionId: sessionId,
-        exerciseId,
+        exercise,
         workoutPlanExerciseId: planExercise?.id ?? null,
         setNumber: logs.length + 1,
         reps,
@@ -173,7 +171,7 @@ function SessionExerciseCard({
     <View className="gap-3 rounded-2xl border border-border bg-surface p-4 dark:border-border-dark dark:bg-surface-dark">
       <View className="flex-row items-center gap-2">
         <Text className="text-base font-semibold text-text dark:text-text-dark">
-          {exerciseName}
+          {exercise.name}
         </Text>
         {readyToProgress.data ? <Chip label="Ready to progress" variant="success" /> : null}
       </View>
@@ -280,12 +278,12 @@ export default function ActiveWorkout() {
   // logged this session that wasn't already in the plan (ad-hoc additions).
   const exerciseRows: {
     exerciseId: string;
-    exerciseName: string;
+    exercise: Tables<'exercises'>;
     isCardio: boolean;
     planExercise: PlanExercise | null;
   }[] = planExercises.map((pe) => ({
     exerciseId: pe.exercise_id,
-    exerciseName: pe.exercise.name,
+    exercise: pe.exercise,
     isCardio: pe.exercise.is_cardio,
     planExercise: pe,
   }));
@@ -294,7 +292,7 @@ export default function ActiveWorkout() {
     if (!plannedIds.has(exerciseId)) {
       exerciseRows.push({
         exerciseId,
-        exerciseName: logs[0].exercise.name,
+        exercise: logs[0].exercise,
         isCardio: logs[0].exercise.is_cardio,
         planExercise: null,
       });
@@ -318,8 +316,7 @@ export default function ActiveWorkout() {
           <SessionExerciseCard
             key={row.exerciseId}
             sessionId={sessionId!}
-            exerciseId={row.exerciseId}
-            exerciseName={row.exerciseName}
+            exercise={row.exercise}
             isCardio={row.isCardio}
             planExercise={row.planExercise}
             logs={logsByExercise.get(row.exerciseId) ?? []}
@@ -334,8 +331,8 @@ export default function ActiveWorkout() {
 
         <Button
           label="Finish workout"
-          onPress={async () => {
-            await finishSession.mutateAsync(sessionId!);
+          onPress={() => {
+            finishSession.finish(sessionId!);
             router.replace('/(tabs)/workouts');
           }}
           loading={finishSession.isPending}
