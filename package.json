@@ -67,7 +67,8 @@
     "lint": "expo lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "expo export -p web && node scripts/fix-web-export-assets.js"
   },
   "private": true
 }
