@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GlassSurface } from '@/components/ui/glass-surface';
 import { MAX_CONTENT_WIDTH } from '@/lib/layout';
 import { widgetAccents } from '@/lib/theme-colors';
 
@@ -68,10 +68,9 @@ export function TabBar({ state, navigation }: TabBarProps) {
         className="overflow-hidden rounded-full"
         style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}
       >
-        <BlurView
+        <GlassSurface
           intensity={70}
-          tint="dark"
-          style={{ backgroundColor: 'rgba(18,16,32,0.82)' }}
+          backgroundColor="rgba(18,16,32,0.82)"
           className="flex-row justify-around px-2 py-3"
         >
           {state.routes.map((route, index) => {
@@ -135,7 +134,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
               </Pressable>
             );
           })}
-        </BlurView>
+        </GlassSurface>
       </View>
     </View>
   );

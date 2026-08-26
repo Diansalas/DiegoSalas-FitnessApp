@@ -1,3 +1,13 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Web only (NativeWind maps utility classes to native styles for the app
+   itself; bare element selectors like these have no native equivalent, so
+   they're inert there) -- the page's default background is white, and any
+   gap not painted by an app component (e.g. a floating element's own
+   margin) would otherwise show through as a jarring white flash. */
+html,
+body {
+  background-color: #07070c;
+}

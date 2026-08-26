@@ -1,6 +1,6 @@
-import { BlurView } from 'expo-blur';
 import { ActivityIndicator, Pressable, Text, useColorScheme } from 'react-native';
 
+import { GlassSurface } from '@/components/ui/glass-surface';
 import { themeColors } from '@/lib/theme-colors';
 
 type ButtonVariant = 'primary' | 'secondary' | 'destructive';
@@ -70,13 +70,13 @@ export function Button({
         disabled={isDisabled}
         className={'overflow-hidden rounded-full' + (isDisabled ? ' opacity-50' : '')}
       >
-        <BlurView
+        <GlassSurface
           intensity={40}
-          tint="dark"
+          backgroundColor="rgba(255,255,255,0.06)"
           className="items-center justify-center rounded-full border border-glass-border px-4 py-3 dark:border-glass-border-dark"
         >
           {content}
-        </BlurView>
+        </GlassSurface>
       </Pressable>
     );
   }

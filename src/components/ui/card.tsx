@@ -1,6 +1,7 @@
-import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+
+import { GlassSurface } from '@/components/ui/glass-surface';
 
 type CardProps = {
   children: ReactNode;
@@ -34,9 +35,9 @@ export function Card({ children, onPress, className = '', variant = 'glass' }: C
         className
       }
     >
-      <BlurView intensity={40} tint="dark" className="bg-glass-tint p-4 dark:bg-glass-tint-dark">
+      <GlassSurface intensity={40} backgroundColor="rgba(255,255,255,0.06)" className="p-4">
         {children}
-      </BlurView>
+      </GlassSurface>
     </Wrapper>
   );
 }

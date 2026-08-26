@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -17,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
+import { GlassSurface } from '@/components/ui/glass-surface';
 import { RestTimer } from '@/components/ui/rest-timer';
 import { StepProgress } from '@/components/ui/step-progress';
 import { useMediaPicker } from '@/hooks/use-media-picker';
@@ -91,17 +91,17 @@ function CircleButton({
       className="h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-glass-border dark:border-glass-border-dark"
       style={{ opacity: disabled ? 0.4 : 1 }}
     >
-      <BlurView
+      <GlassSurface
         intensity={50}
-        tint="dark"
-        className="h-11 w-11 items-center justify-center bg-glass-tint dark:bg-glass-tint-dark"
+        backgroundColor="rgba(255,255,255,0.06)"
+        className="h-11 w-11 items-center justify-center"
       >
         {loading ? (
           <ActivityIndicator size="small" color={colors.text} />
         ) : (
           <Ionicons name={icon} size={18} color={colors.text} />
         )}
-      </BlurView>
+      </GlassSurface>
     </Pressable>
   );
 }
