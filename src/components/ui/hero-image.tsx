@@ -6,6 +6,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MAX_CONTENT_WIDTH } from '@/lib/layout';
 
+// A required local image carries its own intrinsic width/height, and on web
+// that wins over `position: absolute` + inset-only sizing (StyleSheet.
+// absoluteFill has no explicit width/height, relying on the insets to imply
+// "fill the parent" -- which a local image's baked-in size overrides). An
+// explicit 100%/100% forces the fill regardless.
+const FULL_BLEED_IMAGE_STYLE = [
+  StyleSheet.absoluteFill,
+  { width: '100%' as const, height: '100%' as const },
+];
+
 // Full-bleed photo background behind an entire screen (auth sign-in/sign-up)
 // -- a dark scrim gradient sits over the photo so foreground text/cards stay
 // legible regardless of the photo's own brightness, matching the "photo +
@@ -22,7 +32,7 @@ export function HeroBackground({
 
   return (
     <View className="flex-1 bg-black">
-      <Image source={source} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      <Image source={source} style={FULL_BLEED_IMAGE_STYLE} resizeMode="cover" />
       <LinearGradient
         colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.92)']}
         locations={[0, 0.5, 1]}
@@ -59,7 +69,7 @@ export function HeroBanner({
 }) {
   return (
     <View className="overflow-hidden rounded-3xl" style={{ height }}>
-      <Image source={source} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      <Image source={source} style={FULL_BLEED_IMAGE_STYLE} resizeMode="cover" />
       <LinearGradient
         colors={['transparent', 'rgba(0,0,0,0.75)']}
         locations={[0.35, 1]}

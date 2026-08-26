@@ -6,6 +6,14 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { themeColors } from '@/lib/theme-colors';
 
+// See hero-image.tsx for why this needs an explicit width/height alongside
+// absoluteFill -- a required local image's intrinsic size otherwise wins on
+// web, capping the "background" at the source photo's own pixel dimensions.
+const FULL_BLEED_IMAGE_STYLE = [
+  StyleSheet.absoluteFill,
+  { width: '100%' as const, height: '100%' as const },
+];
+
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
   const r = parseInt(clean.substring(0, 2), 16);
@@ -87,7 +95,7 @@ export function Widget({
     return (
       <Wrapper onPress={onPress} style={glowStyle}>
         <View className="overflow-hidden rounded-3xl">
-          <Image source={backgroundImage} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Image source={backgroundImage} style={FULL_BLEED_IMAGE_STYLE} resizeMode="cover" />
           <LinearGradient
             colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.85)']}
             style={StyleSheet.absoluteFill}
