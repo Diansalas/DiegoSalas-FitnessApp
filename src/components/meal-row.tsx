@@ -21,7 +21,11 @@ export function MealRow({
 
   return (
     <Card variant="solid" onPress={onPress} className="flex-row items-center gap-3">
-      <Image source={imageSource} className="h-14 w-14 rounded-2xl" resizeMode="cover" />
+      <Image
+        source={imageSource}
+        style={{ height: 56, width: 56, borderRadius: 16 }}
+        resizeMode="cover"
+      />
       <View className="flex-1">
         <Text className="text-xs uppercase tracking-wide text-text-muted dark:text-text-muted-dark">
           {entry.meal_slot.label}

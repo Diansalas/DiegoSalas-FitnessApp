@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 export default function MealsLayout() {
   return (
     <Stack>
-      <Stack.Screen name="index" options={{ title: 'Meals' }} />
+      <Stack.Screen name="index" options={{ title: 'Meals', headerShown: false }} />
       <Stack.Screen name="targets" options={{ title: 'Nutrition Target' }} />
       <Stack.Screen name="slots" options={{ title: 'Meal Times' }} />
       <Stack.Screen name="generate/index" options={{ title: 'Generate Meals' }} />

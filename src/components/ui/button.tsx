@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, Text, useColorScheme } from 'react-native
 
 import { themeColors } from '@/lib/theme-colors';
 
-type ButtonVariant = 'primary' | 'secondary' | 'destructive';
+type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'light';
 
 type ButtonProps = {
   label: string;
@@ -18,6 +18,7 @@ const VARIANT_TEXT: Record<ButtonVariant, string> = {
   primary: 'text-primary-foreground',
   secondary: 'text-text dark:text-text-dark',
   destructive: 'text-primary-foreground',
+  light: 'text-black',
 };
 
 export function Button({
@@ -32,7 +33,9 @@ export function Button({
   const isDisabled = disabled || loading;
 
   const content = loading ? (
-    <ActivityIndicator color={variant === 'secondary' ? colors.text : '#ffffff'} />
+    <ActivityIndicator
+      color={variant === 'secondary' ? colors.text : variant === 'light' ? '#000000' : '#ffffff'}
+    />
   ) : (
     <Text className={'text-base font-semibold ' + VARIANT_TEXT[variant]}>{label}</Text>
   );
@@ -80,6 +83,31 @@ export function Button({
         >
           {content}
         </BlurView>
+      </Pressable>
+    );
+  }
+
+  // "light" -- a solid white pill with a visible shadow, reserved for CTAs
+  // sitting directly on a full-bleed photo (Cook Mode) where the app's usual
+  // gradient pill reads as too low-contrast/flat against a busy backdrop.
+  if (variant === 'light') {
+    return (
+      <Pressable
+        onPress={onPress}
+        disabled={isDisabled}
+        className={
+          'items-center justify-center rounded-full bg-white px-4 py-3' +
+          (isDisabled ? ' opacity-50' : '')
+        }
+        style={{
+          shadowColor: '#000',
+          shadowOpacity: 0.3,
+          shadowRadius: 10,
+          shadowOffset: { width: 0, height: 4 },
+          elevation: 5,
+        }}
+      >
+        {content}
       </Pressable>
     );
   }

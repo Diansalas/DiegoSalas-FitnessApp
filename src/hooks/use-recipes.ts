@@ -61,6 +61,28 @@ export function useRecipeSteps(recipeId: string | undefined) {
   });
 }
 
+export function useUpdateRecipeStepMedia() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      stepId: string;
+      recipeId: string;
+      photoUrl: string | null;
+      videoUrl: string | null;
+    }) => {
+      const { error } = await supabase
+        .from('recipe_steps')
+        .update({ photo_url: input.photoUrl, video_url: input.videoUrl })
+        .eq('id', input.stepId);
+      if (error) throw error;
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.recipes.steps(variables.recipeId) });
+    },
+  });
+}
+
 type NewStep = Omit<TablesInsert<'recipe_steps'>, 'recipe_id' | 'user_id'>;
 
 // Optional targetUserId defaults to the caller's own id -- lets a coach's

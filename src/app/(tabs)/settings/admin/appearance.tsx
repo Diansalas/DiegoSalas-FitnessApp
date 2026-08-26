@@ -78,7 +78,11 @@ function SlotRow({
   return (
     <Card className="gap-3">
       <View className="flex-row items-center gap-3">
-        <Image source={source} className="h-16 w-16 rounded-2xl" resizeMode="cover" />
+        <Image
+          source={source}
+          style={{ height: 64, width: 64, borderRadius: 16 }}
+          resizeMode="cover"
+        />
         <View className="flex-1">
           <Text className="text-base font-semibold text-text dark:text-text-dark">{label}</Text>
           <Text className="text-sm text-text-muted dark:text-text-muted-dark">{description}</Text>

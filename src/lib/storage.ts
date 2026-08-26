@@ -1,4 +1,4 @@
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 
 import { supabase } from '@/lib/supabase';
 
@@ -27,6 +27,26 @@ export async function uploadToBucket(
     throw error;
   }
   return path;
+}
+
+// For AI-generated images (base64 bytes returned directly from an Edge
+// Function, no local file to begin with): write to a scratch cache file
+// first, purely so this can reuse uploadToBucket's already-proven upload
+// path instead of a second, parallel upload implementation.
+export async function uploadBase64ToBucket(
+  bucket: BucketName,
+  path: string,
+  base64: string,
+  contentType: string,
+): Promise<string> {
+  const scratchFile = new File(Paths.cache, `upload-${Date.now()}.tmp`);
+  scratchFile.create({ overwrite: true });
+  scratchFile.write(base64, { encoding: 'base64' });
+  try {
+    return await uploadToBucket(bucket, path, scratchFile.uri, contentType);
+  } finally {
+    scratchFile.delete();
+  }
 }
 
 export async function getSignedUrl(
