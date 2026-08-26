@@ -1,0 +1,44 @@
+{
+  "rewrites": [
+    {
+      "source": "/meals/:dyn0_1/assign",
+      "destination": "/meals/[recipeId]/assign.html"
+    },
+    {
+      "source": "/meals/:dyn1_1/cook",
+      "destination": "/meals/[recipeId]/cook.html"
+    },
+    {
+      "source": "/meals/:dyn2_1/edit",
+      "destination": "/meals/[recipeId]/edit.html"
+    },
+    {
+      "source": "/meals/:dyn3_1",
+      "destination": "/meals/[recipeId].html"
+    },
+    {
+      "source": "/settings/clients/:dyn4_2",
+      "destination": "/settings/clients/[clientId].html"
+    },
+    {
+      "source": "/workouts/library/:dyn5_2",
+      "destination": "/workouts/library/[exerciseId].html"
+    },
+    {
+      "source": "/workouts/plan/day/:dyn6_3/add-exercise",
+      "destination": "/workouts/plan/day/[dayId]/add-exercise.html"
+    },
+    {
+      "source": "/workouts/plan/day/:dyn7_3",
+      "destination": "/workouts/plan/day/[dayId].html"
+    },
+    {
+      "source": "/workouts/session/:dyn8_2/add-exercise",
+      "destination": "/workouts/session/[sessionId]/add-exercise.html"
+    },
+    {
+      "source": "/workouts/session/:dyn9_2",
+      "destination": "/workouts/session/[sessionId].html"
+    }
+  ]
+}

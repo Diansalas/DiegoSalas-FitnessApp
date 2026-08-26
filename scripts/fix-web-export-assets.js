@@ -20,10 +20,20 @@
 // Vercel maps the real URL to its template file. Static files still resolve
 // normally first (Vercel checks the filesystem before rewrites), so this
 // can't accidentally shadow a real static page like meals/targets.html.
+//
+// IMPORTANT: this file is written to the *repo root*, not inside dist/. For
+// a git-connected Vercel project, Vercel reads vercel.json from the
+// repository itself before running the build -- one living inside the
+// build output directory is invisible to it (it only matters for a manual
+// `vercel deploy --cwd dist` style deploy). That means this generated file
+// has to be committed to git for the real (auto-deploying) site to see it --
+// run this script and commit the result whenever a dynamic route is added,
+// renamed, or removed.
 const fs = require('fs');
 const path = require('path');
 
 const DIST = path.join(__dirname, '..', 'dist');
+const REPO_ROOT = path.join(__dirname, '..');
 const OLD_SEGMENT = 'assets/node_modules';
 const NEW_SEGMENT = 'assets/vendor_modules';
 
@@ -85,9 +95,14 @@ function generateDynamicRouteRewrites() {
   });
 
   const vercelConfig = { rewrites };
-  fs.writeFileSync(path.join(DIST, 'vercel.json'), JSON.stringify(vercelConfig, null, 2));
+  const serialized = JSON.stringify(vercelConfig, null, 2) + '\n';
+  // Repo root: what a git-connected Vercel project actually reads.
+  fs.writeFileSync(path.join(REPO_ROOT, 'vercel.json'), serialized);
+  // Also inside dist/: what `vercel deploy --cwd dist` (ad-hoc/temporary
+  // deploys, not git-connected) treats as its project root instead.
+  fs.writeFileSync(path.join(DIST, 'vercel.json'), serialized);
   console.log(
-    `[fix-web-export] wrote dist/vercel.json with ${rewrites.length} dynamic-route rewrite(s)`,
+    `[fix-web-export] wrote vercel.json (repo root + dist/) with ${rewrites.length} dynamic-route rewrite(s) -- commit the repo-root one`,
   );
 }
 
