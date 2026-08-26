@@ -1,8 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import type { ImageSourcePropType } from 'react-native';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { MAX_CONTENT_WIDTH } from '@/lib/layout';
 
 // Full-bleed photo background behind an entire screen (auth sign-in/sign-up)
 // -- a dark scrim gradient sits over the photo so foreground text/cards stay
@@ -15,6 +17,9 @@ export function HeroBackground({
   source: ImageSourcePropType;
   children: ReactNode;
 }) {
+  const { width } = useWindowDimensions();
+  const isWide = width > MAX_CONTENT_WIDTH;
+
   return (
     <View className="flex-1 bg-black">
       <Image source={source} style={StyleSheet.absoluteFill} resizeMode="cover" />
@@ -24,7 +29,14 @@ export function HeroBackground({
         style={StyleSheet.absoluteFill}
       />
       <SafeAreaView className="flex-1">
-        <View className="flex-1 gap-4 px-4 py-4">{children}</View>
+        <View
+          className="flex-1 gap-4 px-4 py-4"
+          style={
+            isWide ? { maxWidth: MAX_CONTENT_WIDTH, width: '100%', alignSelf: 'center' } : undefined
+          }
+        >
+          {children}
+        </View>
       </SafeAreaView>
     </View>
   );

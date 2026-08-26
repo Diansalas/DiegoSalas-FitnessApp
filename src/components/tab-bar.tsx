@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MAX_CONTENT_WIDTH } from '@/lib/layout';
 import { widgetAccents } from '@/lib/theme-colors';
 
 // Typed against only what's actually used from React Navigation's bottom-tab
@@ -40,6 +41,8 @@ const TAB_CONFIG: Record<
 
 export function TabBar({ state, navigation }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isWide = width > MAX_CONTENT_WIDTH;
 
   // Deliberately NOT position: 'absolute' -- keeping the bar in normal flow
   // means React Navigation reserves its height automatically (same as the
@@ -58,6 +61,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
         shadowRadius: 20,
         shadowOffset: { width: 0, height: 10 },
         elevation: 10,
+        ...(isWide ? { maxWidth: MAX_CONTENT_WIDTH - 32, alignSelf: 'center' as const } : null),
       }}
     >
       <View

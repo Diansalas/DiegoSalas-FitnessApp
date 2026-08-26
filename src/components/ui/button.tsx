@@ -1,10 +1,9 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { ActivityIndicator, Pressable, Text, useColorScheme } from 'react-native';
 
 import { themeColors } from '@/lib/theme-colors';
 
-type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'light';
+type ButtonVariant = 'primary' | 'secondary' | 'destructive';
 
 type ButtonProps = {
   label: string;
@@ -15,10 +14,9 @@ type ButtonProps = {
 };
 
 const VARIANT_TEXT: Record<ButtonVariant, string> = {
-  primary: 'text-primary-foreground',
+  primary: 'text-black',
   secondary: 'text-text dark:text-text-dark',
   destructive: 'text-primary-foreground',
-  light: 'text-black',
 };
 
 export function Button({
@@ -33,38 +31,34 @@ export function Button({
   const isDisabled = disabled || loading;
 
   const content = loading ? (
-    <ActivityIndicator
-      color={variant === 'secondary' ? colors.text : variant === 'light' ? '#000000' : '#ffffff'}
-    />
+    <ActivityIndicator color={variant === 'primary' ? '#000000' : '#ffffff'} />
   ) : (
     <Text className={'text-base font-semibold ' + VARIANT_TEXT[variant]}>{label}</Text>
   );
 
+  // A solid white pill with a soft colored glow -- a flat gradient bar (the
+  // previous look) reads as a progress track, not a tappable button, on a
+  // dark background. High-contrast fill + real shadow is what every design
+  // reference uses for its main CTA, so this is now the one primary style
+  // app-wide, not just in Cook Mode where it was first introduced.
   if (variant === 'primary') {
-    // Shadow lives on this outer Pressable, not on the gradient itself --
-    // `overflow-hidden` (needed on the gradient to clip it to the pill
-    // shape) would otherwise clip the shadow too and make it invisible.
     return (
       <Pressable
         onPress={onPress}
         disabled={isDisabled}
-        className={isDisabled ? 'opacity-50' : ''}
+        className={
+          'items-center justify-center rounded-full bg-white px-4 py-3' +
+          (isDisabled ? ' opacity-50' : '')
+        }
         style={{
           shadowColor: colors.primary,
-          shadowOpacity: 0.45,
+          shadowOpacity: 0.5,
           shadowRadius: 12,
           shadowOffset: { width: 0, height: 4 },
           elevation: 6,
         }}
       >
-        <LinearGradient
-          colors={[colors.primary, colors.accentTo]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          className="items-center justify-center overflow-hidden rounded-full px-4 py-3"
-        >
-          {content}
-        </LinearGradient>
+        {content}
       </Pressable>
     );
   }
@@ -83,31 +77,6 @@ export function Button({
         >
           {content}
         </BlurView>
-      </Pressable>
-    );
-  }
-
-  // "light" -- a solid white pill with a visible shadow, reserved for CTAs
-  // sitting directly on a full-bleed photo (Cook Mode) where the app's usual
-  // gradient pill reads as too low-contrast/flat against a busy backdrop.
-  if (variant === 'light') {
-    return (
-      <Pressable
-        onPress={onPress}
-        disabled={isDisabled}
-        className={
-          'items-center justify-center rounded-full bg-white px-4 py-3' +
-          (isDisabled ? ' opacity-50' : '')
-        }
-        style={{
-          shadowColor: '#000',
-          shadowOpacity: 0.3,
-          shadowRadius: 10,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: 5,
-        }}
-      >
-        {content}
       </Pressable>
     );
   }

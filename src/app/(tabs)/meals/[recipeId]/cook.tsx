@@ -4,7 +4,15 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View, useColorScheme } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  Text,
+  View,
+  useColorScheme,
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -16,6 +24,7 @@ import { useRecipe, useRecipeSteps, useUpdateRecipeStepMedia } from '@/hooks/use
 import { useSignedUrl } from '@/hooks/use-signed-url';
 import { invokeEdgeFunction } from '@/lib/edge-functions';
 import { cookStepFallbackImages } from '@/lib/images';
+import { MAX_CONTENT_WIDTH } from '@/lib/layout';
 import { uploadBase64ToBucket, uploadToBucket } from '@/lib/storage';
 import { themeColors } from '@/lib/theme-colors';
 import { useSession } from '@/context/session-context';
@@ -227,6 +236,8 @@ export default function CookMode() {
   const router = useRouter();
   const scheme = useColorScheme();
   const colors = scheme === 'dark' ? themeColors.dark : themeColors.light;
+  const { width } = useWindowDimensions();
+  const isWide = width > MAX_CONTENT_WIDTH;
   const recipe = useRecipe(recipeId);
   const steps = useRecipeSteps(recipeId);
 
@@ -254,41 +265,48 @@ export default function CookMode() {
 
   return (
     <SafeAreaView className="flex-1 bg-background dark:bg-background-dark">
-      <View className="flex-row items-center justify-between px-4 pt-2">
-        <Text className="text-lg font-bold text-text dark:text-text-dark" numberOfLines={1}>
-          {recipe.data?.title}
-        </Text>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Ionicons name="close" size={28} color={colors.textMuted} />
-        </Pressable>
-      </View>
+      <View
+        className="flex-1"
+        style={
+          isWide ? { maxWidth: MAX_CONTENT_WIDTH, width: '100%', alignSelf: 'center' } : undefined
+        }
+      >
+        <View className="flex-row items-center justify-between px-4 pt-2">
+          <Text className="text-lg font-bold text-text dark:text-text-dark" numberOfLines={1}>
+            {recipe.data?.title}
+          </Text>
+          <Pressable onPress={() => router.back()} hitSlop={12}>
+            <Ionicons name="close" size={28} color={colors.textMuted} />
+          </Pressable>
+        </View>
 
-      <View className="flex-1 gap-4 px-4 pt-4">
-        <StepProgress current={currentIndex + 1} total={steps.data.length} />
+        <View className="flex-1 gap-4 px-4 pt-4">
+          <StepProgress current={currentIndex + 1} total={steps.data.length} />
 
-        <StepMedia step={step} index={currentIndex} recipeTitle={recipe.data?.title ?? ''} />
+          <StepMedia step={step} index={currentIndex} recipeTitle={recipe.data?.title ?? ''} />
 
-        <Text className="text-2xl leading-relaxed text-text dark:text-text-dark">
-          {step.step_text}
-        </Text>
+          <Text className="text-2xl leading-relaxed text-text dark:text-text-dark">
+            {step.step_text}
+          </Text>
 
-        {step.duration_seconds ? (
-          <RestTimer durationSeconds={step.duration_seconds} startLabel="Start timer" />
-        ) : null}
-      </View>
+          {step.duration_seconds ? (
+            <RestTimer durationSeconds={step.duration_seconds} startLabel="Start timer" />
+          ) : null}
+        </View>
 
-      <View className="flex-row items-center gap-3 p-4">
-        <CircleButton
-          icon="chevron-back"
-          onPress={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-          disabled={isFirst}
-        />
-        <View className="flex-1">
-          {isLast ? (
-            <Button label="Done" variant="light" onPress={() => router.back()} />
-          ) : (
-            <Button label="Next" variant="light" onPress={() => setCurrentIndex((i) => i + 1)} />
-          )}
+        <View className="flex-row items-center gap-3 p-4">
+          <CircleButton
+            icon="chevron-back"
+            onPress={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+            disabled={isFirst}
+          />
+          <View className="flex-1">
+            {isLast ? (
+              <Button label="Done" onPress={() => router.back()} />
+            ) : (
+              <Button label="Next" onPress={() => setCurrentIndex((i) => i + 1)} />
+            )}
+          </View>
         </View>
       </View>
     </SafeAreaView>
