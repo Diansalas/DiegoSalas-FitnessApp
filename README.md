@@ -1,56 +1,96 @@
-# Welcome to your Expo app 👋
+# Fitness App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A personal fitness app — meal planning with AI-generated recipes, workout plan building and logging, an AI coach that adjusts your program over time, an in-app admin back office, and a coach/client mode for assigning plans to other people. Built with Expo (React Native + Expo Router) and Supabase, targeting iOS, Android, and web from one codebase.
 
-## Get started
+For the full domain spec see [`PLANNING.md`](./PLANNING.md). For engineering conventions, current architecture, and what's already been built, see [`CLAUDE.md`](./CLAUDE.md) — that's the living reference for both human developers and Claude Code sessions working on this repo.
 
-1. Install dependencies
+## Requirements
 
-   ```bash
-   npm install
-   ```
+- Node.js and npm (this project uses **npm only** — no yarn/pnpm lockfiles)
+- A [Supabase](https://supabase.com) project (free tier is enough)
+- A [Google Gemini API](https://ai.google.dev) key (free tier)
+- Expo Go (App/Play Store) on a physical device for the fastest way to test, or Xcode/Android Studio for simulators
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Setup
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Fill in `.env`:
 
-### Other setup steps
+```
+EXPO_PUBLIC_SUPABASE_URL=...
+EXPO_PUBLIC_SUPABASE_ANON_KEY=...
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+These two are the only values that belong in `.env` — everything else (the Gemini key, service-role keys) lives only as a Supabase Edge Function secret (see below), never on the client.
 
-## Learn more
+Apply the database schema and deploy the backend:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npx supabase link --project-ref <your-project-ref>
+npx supabase db push
+npx supabase functions deploy
+npx supabase secrets set GEMINI_API_KEY=...
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Running it
 
-## Join the community
+```bash
+npm start
+```
 
-Join our community of developers creating universal apps.
+Scan the QR code with Expo Go. If your phone can't reach the dev server directly (common with a VPN active on the computer), see the tunnel note in `CLAUDE.md`'s Known watch-items — `npx expo start --tunnel` works but Expo's bundled tunnel implementation is currently unreliable; a personal ngrok account is the reliable fallback.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+For web:
+
+```bash
+npx expo start --web
+```
+
+## Building a web version to deploy
+
+```bash
+npx expo export -p web
+node scripts/fix-web-export-assets.js   # required -- see the script's own comment for why
+npx vercel deploy --prod --cwd ./dist   # or drag the dist/ folder into Netlify, or any static host
+```
+
+Do not skip the fixup script — the raw export output 404s on every icon and every dynamic route (recipe detail, workout session, etc.) once deployed to a plain static host. See `CLAUDE.md` for the exact reasons.
+
+## Building for a real device (TestFlight / Play internal testing)
+
+```bash
+npx eas-cli login                                   # free Expo account
+npx eas-cli build:configure                         # one-time
+npx eas-cli build --profile preview --platform ios  # installs directly on your own device, no store needed
+```
+
+Requires an Apple Developer Program membership ($99/year) for iOS device installs — that's an Apple requirement, not an Expo one. See `CLAUDE.md`'s Commands section for the production/App-Store-bound variant.
+
+## Project structure
+
+```
+src/app/            Expo Router routes (screens) only
+src/components/     Shared UI primitives and composites
+src/hooks/          One file per data domain (TanStack Query)
+src/lib/            Clients, theming, storage helpers, non-hook utilities
+src/context/        React context providers (session/auth)
+supabase/migrations/    Numbered SQL migrations
+supabase/functions/     Edge Functions (the only place that calls the Gemini API)
+scripts/            One-off maintenance scripts (currently: the web-export fixup)
+.claude/skills/     Pre-written domain logic and engineering conventions
+```
+
+## Commands
+
+```
+npm start              # expo start (LAN)
+npm run typecheck
+npm run lint
+npm run format
+```
+
+See `CLAUDE.md` for the full command reference, including Supabase, web export/deploy, and EAS build commands.
