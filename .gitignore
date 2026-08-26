@@ -47,3 +47,4 @@ supabase/.branches/
 
 # local Claude settings (personal, not shared)
 .claude/settings.local.json
+.claude/scheduled_tasks.lock
